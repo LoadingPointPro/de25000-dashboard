@@ -249,6 +249,36 @@
   @keyframes dtImpact { 0% { transform: translate(0, 0); } 12% { transform: translate(-9px, 7px); } 28% { transform: translate(8px, -6px); } 46% { transform: translate(-5px, 4px); } 64% { transform: translate(3px, -2px); } 100% { transform: translate(0, 0); } }
   @media (prefers-reduced-motion: reduce) { .dt-layer, .dt-crown, .dt-ring { display: none !important; } }
 
+
+  /* ===== Équipe qui peut voler (5 000 points faits) : contour spécial jusqu'à la fin de la partie ===== */
+  @property --steal-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .row > .steal-ring { display: none; position: absolute; inset: -2px; border-radius: 20px; padding: 3px; pointer-events: none; z-index: 4;
+    background: conic-gradient(from var(--steal-ang), #ffcd3c, #ff5c9c, #b26bff, #4f8cff, #3ecf8e, #ffcd3c);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: stealSpin 3.2s linear infinite; }
+  .row.steal > .steal-ring { display: block; }
+  .row.steal { box-shadow: 0 0 22px rgba(178,107,255,.32); }
+  .row.steal.leader { box-shadow: 0 0 0 1px rgba(255,207,74,.35), 0 14px 44px -14px rgba(255,207,74,.45), 0 0 22px rgba(178,107,255,.32); }
+  @keyframes stealSpin { to { --steal-ang: 360deg; } }
+  .steal-tag { display: none; margin-left: 10px; padding: 3px 11px; border-radius: 999px; vertical-align: middle; white-space: nowrap;
+    font-family: var(--display); font-weight: 800; font-size: .78rem; letter-spacing: .07em; color: #1d1300;
+    background: linear-gradient(110deg, #ffcd3c 20%, #fff2b0 40%, #ffcd3c 60%); background-size: 220% 100%;
+    box-shadow: 0 3px 14px rgba(255,205,60,.5); animation: stealShine 2.4s linear infinite; }
+  .row.steal .steal-tag { display: inline-block; }
+  .steal-tag.pop-in { animation: stealShine 2.4s linear infinite, stealPop .8s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes stealShine { to { background-position: -220% 0; } }
+  @keyframes stealPop { 0% { transform: scale(.2) rotate(-10deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .row.steal-flash { animation: stealFlash 1.3s ease; }
+  @keyframes stealFlash { 0% { filter: none; } 15% { filter: brightness(1.7) saturate(1.5); } 100% { filter: none; } }
+
+
+  /* ===== Mode télé : tout tient dans l'écran, sans défilement (réduit ou agrandit selon la taille de l'écran) ===== */
+  .feed { max-height: max(calc(var(--n, 2) * (var(--row-h) + var(--gap)) - var(--gap)), 440px); overflow: hidden; }
+  html.tv, html.tv body { height: 100%; overflow: hidden; }
+  html.tv .page { max-width: none; margin: 0; padding: 0; height: 100vh; }
+  html.tv .fit { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
   /* Écran de code */
   .gate { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6,9,20,.82); backdrop-filter: blur(14px); }
   .gate.show { display: flex; animation: fadeIn .35s ease both; }
@@ -311,6 +341,7 @@
 <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
 
 <div class="page" id="page">
+<div class="fit" id="fit">
   <header class="top">
     <div class="brand">
       <div class="logo">25 000</div>
@@ -342,6 +373,7 @@
 
   <div class="foot">Les scores arrivent en direct depuis l'app 25000.</div>
 </div>
+</div>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -368,7 +400,7 @@
 <script>
 (() => {
   'use strict';
-  const GREEN = 20000, RED = 5000;
+  const GREEN = 20000, RED = 5000, STEAL_AT = 5000; // 5 000 points faits = peut voler
   const PALETTE = ['#4f8cff', '#ff7a59', '#ffcd3c', '#b26bff', '#3ecf8e', '#ff5c9c'];
   const BROKERS = window.DE25000_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
   const BASE = 'de25000-maxsheehy/';
@@ -384,6 +416,27 @@
   let teams = [], cur = null, code = null;
   let clients = [], lastSeq = 0, token = 0, gotFirst = false;
   let timers = [];
+
+  /* ---------- Mode télé : tout le dashboard tient dans l'écran ---------- */
+  let uiScale = 1;
+  function fit() {
+    const fitEl = $('fit'), root = document.documentElement;
+    if (innerWidth < 981) { root.classList.remove('tv'); fitEl.style.width = fitEl.style.transform = ''; uiScale = 1; return; }
+    root.classList.add('tv');
+    // 1) hauteur à largeur normale -> échelle limitée par la hauteur ; 2) on élargit la mise en page pour remplir l'écran 16:9
+    fitEl.style.transform = 'none'; fitEl.style.width = '1200px';
+    const sh = Math.min(2.2, (innerHeight - 24) / fitEl.offsetHeight);
+    const w = Math.round(Math.min(1900, Math.max(1200, (innerWidth - 32) / sh)));
+    fitEl.style.width = w + 'px';
+    const h = fitEl.offsetHeight;
+    const s = Math.max(.4, Math.min(2.2, (innerWidth - 32) / w, (innerHeight - 24) / h));
+    const x = (innerWidth - w * s) / 2, y = Math.max(8, (innerHeight - h * s) / 2);
+    fitEl.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+    uiScale = s;
+  }
+  addEventListener('resize', fit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe($('fit'));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
   /* ---------- État de connexion ---------- */
   function setLive(kind) {
@@ -404,7 +457,7 @@
       <div class="body">
         <div class="line1">
           <div class="who">
-            <div class="name"><span class="dot"></span><span class="nm"></span><span class="trend-slot"></span></div>
+            <div class="name"><span class="dot"></span><span class="nm"></span><span class="trend-slot"></span><span class="steal-tag" title="A fait 5 000 points : peut voler">🥷 PEUT VOLER</span></div>
             <div class="sub"></div>
           </div>
           <div class="remain"><span class="num"></span><small>points restants</small></div>
@@ -417,12 +470,14 @@
           </div>
           <div class="pct"></div><div class="flag" aria-hidden="true">🏁</div>
         </div>
-      </div>`;
+      </div>
+      <i class="steal-ring" aria-hidden="true"></i>`;
     li.querySelector('.nm').textContent = t.name;
     t.el = li;
     board.appendChild(li);
   }
   const pctOf = t => START > 0 ? Math.max(0, Math.min(100, (START - t.remaining) / START * 100)) : 0;
+  const canSteal = t => t.total >= STEAL_AT && !!cur && cur.status === 'live';
   const zoneClass = rem => rem === 0 ? '' : rem < RED ? 'z-red' : rem < GREEN ? 'z-green' : '';
   const subText = t => t.rounds > 0 ? `${t.rounds} tour${t.rounds > 1 ? 's' : ''} · moy. ${fmt(t.total / t.rounds)} par tour` : 'pas encore joué';
 
@@ -435,6 +490,7 @@
     el.querySelector('.sub').textContent = subText(t);
     el.classList.remove('z-green', 'z-red');
     const z = zoneClass(t.remaining); if (z) el.classList.add(z);
+    el.classList.toggle('steal', canSteal(t));
   }
 
   const computeOrder = () => [...teams].sort((a, b) => a.remaining - b.remaining || a.rank - b.rank);
@@ -516,6 +572,7 @@
     board.innerHTML = ''; teams = [];
     START = next.start || 25000;
     board.style.setProperty('--n', next.teams.length);
+    document.documentElement.style.setProperty('--n', next.teams.length);
     next.teams.forEach((n, i) => {
       const t = { idx: i, name: n.n, c: PALETTE[i % PALETTE.length], remaining: n.s, rounds: n.r, total: n.t, best: n.b, rank: i + 1 };
       teams.push(t); buildRow(t); paint(t);
@@ -525,7 +582,7 @@
   }
 
   function markFinished(next) {
-    teams.forEach((t, i) => t.el.classList.toggle('done', next.status !== 'live' && i === next.winner));
+    teams.forEach((t, i) => { t.el.classList.toggle('done', next.status !== 'live' && i === next.winner); t.el.classList.toggle('steal', next.status === 'live' && t.total >= STEAL_AT); });
   }
 
   function applyState(next) {
@@ -597,6 +654,7 @@
     const old = t.remaining, now = n.s;
     const pts = old - now;
     const isYum = ev.type === 'yum' && ev.team === t.idx;
+    const couldSteal = t.total >= STEAL_AT;
     t.remaining = now; t.rounds = n.r; t.total = n.t; t.best = n.b;
 
     const el = t.el, p = pctOf(t).toFixed(2) + '%';
@@ -615,9 +673,10 @@
     el.querySelector('.pct').textContent = Math.round(pctOf(t)) + ' %';
     el.querySelector('.sub').textContent = subText(t);
     el.classList.remove('z-green', 'z-red'); const z = zoneClass(now); if (z) el.classList.add(z);
+    const nowSteal = canSteal(t); el.classList.toggle('steal', nowSteal);
+    if (nowSteal && !couldSteal && !isYum) later(() => announceSteal(t), 900);
 
     if (!isYum) {
-      if (old >= GREEN && now < GREEN) later(() => { toast(`⚡ ${t.name} passe sous les 20 000 !`); confetti(70); }, 900);
       if (old >= RED && now < RED) later(() => { toast(`🔥 ${t.name} entre dans la zone finale !`, true); }, 900);
     }
 
@@ -631,7 +690,18 @@
     }
   }
 
+  // Une équipe vient de faire 5 000 points : elle peut désormais voler
+  function announceSteal(t) {
+    toast(`🥷 ${t.name} a fait 5 000 points : elle peut désormais voler !`);
+    confetti(70);
+    const tag = t.el.querySelector('.steal-tag'); retrigger(tag, 'pop-in');
+    retrigger(t.el, 'steal-flash');
+    const r = t.el.getBoundingClientRect(); firework(r.left + 60, r.top + r.height / 2);
+    addFeed({ c: t.c, html: `🥷 <b>${esc(t.name)}</b> a fait 5 000 points<br><span style="color:var(--gold)">elle peut désormais voler !</span>` });
+  }
+
   function finish(t, yum) {
+    teams.forEach(x => x.el.classList.remove('steal'));
     later(() => { t.el.classList.add('done'); yum ? celebrateYum(t) : celebrateWin(t); }, yum ? 700 : 1700);
     addFeed({ sys: true, html: yum ? `🏆 <b>${esc(t.name)}</b> gagne la partie avec un YUM !` : `🏆 <b>${esc(t.name)}</b> gagne la partie !` });
   }
@@ -793,7 +863,7 @@
     // la couronne s'arrache, tournoie, plane… puis s'abat sur le nouveau champion
     const x0 = crownRect.left, y0 = crownRect.top;
     const cr = document.createElement('div'); cr.className = 'dt-crown'; cr.textContent = '👑';
-    cr.style.left = x0 + 'px'; cr.style.top = y0 + 'px';
+    cr.style.left = x0 + 'px'; cr.style.top = y0 + 'px'; cr.style.fontSize = (1.5 * uiScale) + 'rem';
     document.body.appendChild(cr);
     // la couronne plane au centre de l'écran (reste toujours visible), puis retombe
     const hx = innerWidth / 2 - x0 - 12, hy = Math.max(innerHeight * .13, 60) - y0;
@@ -915,7 +985,7 @@
 
   /* ---------- Démarrage ---------- */
   (async function init() {
-    setLive('off');
+    fit(); setLive('off');
     const fromHash = location.hash.replace('#', '').toUpperCase();
     let saved = ''; try { saved = localStorage.getItem('de25000.dashCode') || ''; } catch (e) {}
     const first = CODE_RE.test(fromHash) ? fromHash : (CODE_RE.test(saved) ? saved : '');
