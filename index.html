@@ -207,6 +207,48 @@
   .emo { position: fixed; top: -70px; z-index: 2600; pointer-events: none; animation: emoFall linear forwards; }
   @keyframes emoFall { to { transform: translate(var(--sway), 118vh) rotate(var(--rot)); } }
 
+  /* ===== Détrônement : la première place change de main ===== */
+  .row.crown-wait .crown { display: none !important; }
+  .dt-layer { position: fixed; inset: 0; z-index: 2400; pointer-events: none; overflow: hidden; }
+  .dt-vig { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 30%, rgba(8,4,16,.78) 100%); animation: dtVig 3s ease both; }
+  @keyframes dtVig { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+  .dt-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: dtFlash .6s ease-out both; }
+  @keyframes dtFlash { 0% { opacity: .75; } 100% { opacity: 0; } }
+  .dt-bar { position: absolute; left: 0; right: 0; height: 9vh; background: #05030d; }
+  .dt-bar.top { top: 0; animation: dtBarT 3s cubic-bezier(.2,.8,.2,1) both; }
+  .dt-bar.bot { bottom: 0; animation: dtBarB 3s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes dtBarT { 0% { transform: translateY(-100%); } 10% { transform: none; } 84% { transform: none; } 100% { transform: translateY(-100%); } }
+  @keyframes dtBarB { 0% { transform: translateY(100%); } 10% { transform: none; } 84% { transform: none; } 100% { transform: translateY(100%); } }
+  .dt-banner { position: absolute; left: 0; right: 0; top: 24%; text-align: center; transform: skewY(-4deg); animation: dtBan 3s cubic-bezier(.2,.9,.2,1) both; }
+  @keyframes dtBan { 0% { transform: skewY(-4deg) translateX(-120%) scale(1.3); opacity: 0; } 12% { transform: skewY(-4deg) translateX(0) scale(1.06); opacity: 1; } 18% { transform: skewY(-4deg) scale(1); } 82% { transform: skewY(-4deg) scale(1); opacity: 1; } 100% { transform: skewY(-4deg) translateX(120%) scale(.96); opacity: 0; } }
+  .dt-title { position: relative; display: inline-block; font-family: var(--display); font-weight: 800; font-style: italic; font-size: clamp(3.2rem, 13vw, 11rem); line-height: .95; letter-spacing: .02em; text-transform: uppercase; color: transparent;
+    background: linear-gradient(180deg, #fff6c4 0%, #ffd24a 38%, #ff7a2f 70%, #e0243f 100%); -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 6px 0 rgba(120,10,30,.9)) drop-shadow(0 0 38px rgba(255,150,40,.75)); }
+  .dt-title::before, .dt-title::after { content: attr(data-text); position: absolute; left: 0; top: 0; background: none; -webkit-background-clip: border-box; background-clip: border-box; mix-blend-mode: screen; }
+  .dt-title::before { color: #00e5ff; animation: dtGlitchA 3s steps(1) both; }
+  .dt-title::after { color: #ff2d6f; animation: dtGlitchB 3s steps(1) both; }
+  @keyframes dtGlitchA { 0%, 100% { transform: none; clip-path: inset(0 0 100% 0); } 13% { transform: translate(-9px, 2px); clip-path: inset(10% 0 55% 0); } 15% { transform: translate(7px, -2px); clip-path: inset(58% 0 12% 0); } 17% { transform: none; clip-path: inset(0 0 100% 0); } 24% { transform: translate(-5px, 0); clip-path: inset(30% 0 40% 0); } 26% { clip-path: inset(0 0 100% 0); } }
+  @keyframes dtGlitchB { 0%, 100% { transform: none; clip-path: inset(0 0 100% 0); } 13% { transform: translate(9px, -2px); clip-path: inset(55% 0 10% 0); } 15% { transform: translate(-7px, 2px); clip-path: inset(8% 0 60% 0); } 17% { transform: none; clip-path: inset(0 0 100% 0); } 24% { transform: translate(5px, 0); clip-path: inset(48% 0 22% 0); } 26% { clip-path: inset(0 0 100% 0); } }
+  .dt-sub { margin-top: 10px; font-family: var(--display); font-weight: 700; font-size: clamp(1.1rem, 3.2vw, 2.1rem); color: #fff; text-shadow: 0 3px 18px rgba(0,0,0,.7); animation: dtSub 3s ease both; }
+  @keyframes dtSub { 0%, 14% { transform: translateY(26px); opacity: 0; } 24% { transform: none; opacity: 1; } 100% { opacity: 1; } }
+  .dt-sub b { display: inline-block; padding: 1px 14px; border-radius: 12px; color: #11142b; margin: 0 4px; }
+  .dt-sub .fall { opacity: .85; text-decoration: line-through; text-decoration-thickness: 3px; }
+  .dt-crown { position: fixed; z-index: 2650; pointer-events: none; font-size: 1.5rem; line-height: 1; will-change: transform; transform-origin: 50% 60%;
+    filter: drop-shadow(0 0 14px rgba(255,210,74,.95)) drop-shadow(0 0 34px rgba(255,150,40,.8)); }
+  .dt-ring { position: fixed; z-index: 2640; pointer-events: none; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 5px solid #ffd24a; box-shadow: 0 0 30px 6px rgba(255,210,74,.8), inset 0 0 24px rgba(255,210,74,.6); will-change: transform, opacity; }
+  .row.fallen { animation: dtFall 1.5s ease both; z-index: 3; }
+  @keyframes dtFall { 0% { translate: 0 0; filter: none; } 10% { translate: -10px 0; } 20% { translate: 9px 0; background: rgba(255,60,80,.5); } 30% { translate: -7px 0; background: var(--surface); } 40% { translate: 5px 0; background: rgba(255,60,80,.4); } 52% { translate: -3px 0; background: var(--surface); } 64% { translate: 0 0; } 100% { translate: 0 0; filter: saturate(.75); } }
+  .row.fallen .rank { animation: dtRankDrop .9s ease both; }
+  @keyframes dtRankDrop { 0% { transform: none; } 18% { transform: translate(-7px, 3px) rotate(-6deg); } 34% { transform: translate(7px, -2px) rotate(5deg); } 52% { transform: translate(-4px, 1px) rotate(-3deg); } 100% { transform: none; } }
+  .row.usurp { animation: dtUsurp 1.4s ease both; z-index: 6; }
+  @keyframes dtUsurp { 0% { filter: brightness(1); } 14% { filter: brightness(1.9) saturate(1.4); } 100% { filter: brightness(1); } }
+  .row.usurp::after { content: ""; position: absolute; top: -40%; bottom: -40%; width: 120px; left: -140px; pointer-events: none; z-index: 5; transform: skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgba(255,246,196,.85), transparent); animation: dtSweep 1.1s ease-out .05s both; }
+  @keyframes dtSweep { to { left: 110%; } }
+  .page.impact { animation: dtImpact .5s ease-out 1; }
+  @keyframes dtImpact { 0% { transform: translate(0, 0); } 12% { transform: translate(-9px, 7px); } 28% { transform: translate(8px, -6px); } 46% { transform: translate(-5px, 4px); } 64% { transform: translate(3px, -2px); } 100% { transform: translate(0, 0); } }
+  @media (prefers-reduced-motion: reduce) { .dt-layer, .dt-crown, .dt-ring { display: none !important; } }
+
   /* Écran de code */
   .gate { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6,9,20,.82); backdrop-filter: blur(14px); }
   .gate.show { display: flex; animation: fadeIn .35s ease both; }
@@ -535,7 +577,16 @@
     const prevRecord = teams.reduce((m, t) => Math.max(m, t.best), 0);
     decs.forEach(i => scoreAnim(teams[i], next.teams[i], ev, prevRecord));
 
-    later(() => { place(true).forEach(m => showTrend(m.t, m.from, m.to)); updateStrip(true); }, 750);
+    later(() => {
+      // la 1re place change-t-elle de main ? (seulement si l'ancien chef avait déjà marqué)
+      const before = teams.find(t => t.rank === 1);
+      const crownRect = before ? before.el.querySelector('.crown').getBoundingClientRect() : null;
+      const moves = place(true);
+      const after = teams.find(t => t.rank === 1);
+      moves.forEach(m => showTrend(m.t, m.from, m.to));
+      updateStrip(true);
+      if (before && after && before !== after && before.total > 0 && before.remaining > 0 && after.remaining > 0 && cur && cur.status === 'live') dethrone(before, after, crownRect);
+    }, 750);
 
     if (prev.status === 'live' && next.status !== 'live' && next.winner >= 0) {
       finish(teams[next.winner], next.status === 'yum');
@@ -677,6 +728,106 @@
       if (i % 3 === 0) emojiRain(18);
     }, 450 * i);
     later(() => hideOverlay(false), 7500);
+  }
+
+  /* ---------- Détrônement : la première place change de main ---------- */
+  let dtBusy = false;
+  const GOLDS = ['#fff6c4', '#ffd24a', '#ffb02e', '#ff8a3d', '#ffffff'];
+  const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function goldBurst(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const e = mk(), s = rnd(4, 11), c = pick(GOLDS);
+      Object.assign(e.style, { width: s + 'px', height: s * (i % 4 ? 1 : 2.2) + 'px', borderRadius: i % 3 ? '50%' : '2px', left: x + 'px', top: y + 'px', background: c, boxShadow: `0 0 12px 2px ${c}` });
+      const a = rnd(0, Math.PI * 2), d = rnd(70, 330), dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+      e.animate([{ transform: 'translate(0,0) rotate(0) scale(1)', opacity: 1 },
+                 { transform: `translate(${dx}px,${dy}px) rotate(${rnd(-360, 360)}deg) scale(1)`, opacity: 1, offset: .55 },
+                 { transform: `translate(${dx * 1.1}px,${dy * 1.1 + 110}px) rotate(${rnd(-720, 720)}deg) scale(.2)`, opacity: 0 }],
+        { duration: rnd(900, 1700), easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }).onfinish = () => e.remove();
+    }
+  }
+  function ring(x, y, color, delay, big) {
+    const e = document.createElement('div'); e.className = 'dt-ring';
+    e.style.left = x + 'px'; e.style.top = y + 'px'; if (color) { e.style.borderColor = color; }
+    document.body.appendChild(e);
+    e.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: `scale(${big ? 38 : 26})`, opacity: 0 }],
+      { duration: 950, delay: delay || 0, easing: 'cubic-bezier(.1,.6,.3,1)', fill: 'both' }).onfinish = () => e.remove();
+  }
+  function shards(rect, n) { // l'ancien champion perd des morceaux
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    for (let i = 0; i < n; i++) {
+      const e = mk(), w = rnd(5, 13), c = i % 2 ? '#ff5c6c' : '#8b93b3';
+      Object.assign(e.style, { width: w + 'px', height: w * rnd(.6, 1.6) + 'px', left: x + 'px', top: y + 'px', background: c, clipPath: 'polygon(0 0,100% 20%,60% 100%)', zIndex: 2620 });
+      const dx = rnd(-170, 170), up = rnd(30, 110), fall = rnd(190, 440);
+      e.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 },
+                 { transform: `translate(${dx * .6}px,${-up}px) rotate(${rnd(-300, 300)}deg)`, opacity: 1, offset: .35 },
+                 { transform: `translate(${dx}px,${fall}px) rotate(${rnd(-720, 720)}deg)`, opacity: 0 }],
+        { duration: rnd(1000, 1700), easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }).onfinish = () => e.remove();
+    }
+    const h = mk(); h.textContent = '💔'; Object.assign(h.style, { left: x - 18 + 'px', top: y - 18 + 'px', fontSize: '2.2rem', zIndex: 2620 });
+    h.animate([{ transform: 'translateY(0) scale(.5)', opacity: 0 }, { transform: 'translateY(-30px) scale(1.4)', opacity: 1, offset: .25 }, { transform: 'translateY(-120px) scale(1.1)', opacity: 0 }],
+      { duration: 1700, easing: 'ease-out', fill: 'forwards' }).onfinish = () => h.remove();
+  }
+
+  // oldT perdait la 1re place, newT la prend. Appelée juste avant place(true).
+  function dethrone(oldT, newT, crownRect) {
+    addFeed({ c: newT.c, html: `<span class="big" style="color:var(--gold)">👑 DÉTRÔNÉ !</span><br><b>${esc(newT.name)}</b> prend la tête<br>et passe devant <b>${esc(oldT.name)}</b>` });
+    if (reduceMotion() || dtBusy || !crownRect) return;
+    dtBusy = true; setTimeout(() => { dtBusy = false; }, 3200);
+
+    newT.el.classList.add('crown-wait');           // sa couronne attendra l'atterrissage
+    oldT.el.classList.add('fallen');
+    const oldRank = oldT.el.querySelector('.rank').getBoundingClientRect();
+
+    // décor : vignette, barres de cinéma, flash, bannière
+    const layer = document.createElement('div'); layer.className = 'dt-layer';
+    layer.innerHTML = `<div class="dt-vig"></div><div class="dt-bar top"></div><div class="dt-bar bot"></div><div class="dt-flash"></div>
+      <div class="dt-banner"><div class="dt-title" data-text="DÉTRÔNÉ !">DÉTRÔNÉ !</div>
+      <div class="dt-sub"><b style="background:${newT.c}">${esc(newT.name)}</b> prend la tête · <b class="fall" style="background:${oldT.c}">${esc(oldT.name)}</b> tombe</div></div>`;
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 3100);
+
+    shards(oldRank, 16);
+    try { navigator.vibrate && navigator.vibrate([80, 40, 160]); } catch (e) {}
+
+    // la couronne s'arrache, tournoie, plane… puis s'abat sur le nouveau champion
+    const x0 = crownRect.left, y0 = crownRect.top;
+    const cr = document.createElement('div'); cr.className = 'dt-crown'; cr.textContent = '👑';
+    cr.style.left = x0 + 'px'; cr.style.top = y0 + 'px';
+    document.body.appendChild(cr);
+    // la couronne plane au centre de l'écran (reste toujours visible), puis retombe
+    const hx = innerWidth / 2 - x0 - 12, hy = Math.max(innerHeight * .13, 60) - y0;
+    const hover = (dx, dy) => `translate(${hx + dx}px, ${hy + dy}px) scale(3.4) rotate(`;
+    const anim = cr.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0deg)', offset: 0, easing: 'cubic-bezier(.2,.9,.3,1)' },
+      { transform: hover(0, 0) + '380deg)', offset: .32 },
+      { transform: hover(-46, 10) + '560deg)', offset: .52 },
+      { transform: hover(40, -8) + '700deg)', offset: .72, easing: 'cubic-bezier(.6,0,1,.5)' },
+      { transform: 'translate(0,0) scale(1.15) rotate(1080deg)', offset: .93 },
+      { transform: 'translate(0,0) scale(1) rotate(1080deg)', offset: 1 }
+    ], { duration: 1700, fill: 'forwards' });
+    // traînée dorée le long du vol
+    const trail = setInterval(() => {
+      const r = cr.getBoundingClientRect(); if (!r.width) return;
+      const e = mk(), s = rnd(5, 12);
+      Object.assign(e.style, { width: s + 'px', height: s + 'px', borderRadius: '50%', left: r.left + r.width / 2 + rnd(-8, 8) + 'px', top: r.top + r.height / 2 + rnd(-8, 8) + 'px', background: pick(GOLDS), boxShadow: '0 0 12px 3px rgba(255,200,60,.9)', zIndex: 2640 });
+      e.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `translate(${rnd(-26, 26)}px, ${rnd(8, 46)}px) scale(.1)`, opacity: 0 }], { duration: rnd(500, 900), fill: 'forwards' }).onfinish = () => e.remove();
+    }, 34);
+
+    // impact : tout le reste de la scène éclate sur le nouveau champion
+    setTimeout(() => {
+      clearInterval(trail); cr.remove();
+      newT.el.classList.remove('crown-wait');
+      const rk = newT.el.querySelector('.rank'), r = rk.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      retrigger(newT.el, 'usurp'); retrigger(rk, 'pop');
+      const crown = newT.el.querySelector('.crown'); crown.style.animation = 'none'; void crown.offsetWidth; crown.style.animation = '';
+      ring(x, y, '#ffd24a', 0, true); ring(x, y, '#ffffff', 130, false); ring(x, y, '#ff8a3d', 260, false);
+      goldBurst(x, y, 70); firework(x, y - 60);
+      for (let i = 0; i < 3; i++) setTimeout(() => goldBurst(rnd(.2, .8) * innerWidth, rnd(.15, .5) * innerHeight, 26), 120 + i * 170);
+      confetti(55);
+      const pg = $('page'); retrigger(pg, 'impact');
+      setTimeout(() => { pg.classList.remove('impact'); newT.el.classList.remove('usurp'); oldT.el.classList.remove('fallen'); }, 1500);
+    }, 1580);
   }
 
   /* ---------- Connexion en temps réel (MQTT) ---------- */
