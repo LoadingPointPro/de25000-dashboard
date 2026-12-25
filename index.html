@@ -25,7 +25,7 @@
     --bad: #ff5c6c;
     --display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
     --body: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --row-h: 112px;
+    --row-h: 120px;
     --gap: 14px;
     --rank-w: 64px;
     color-scheme: dark;
@@ -111,11 +111,11 @@
   .body { min-width: 0; }
   .line1 { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
   .who { min-width: 0; }
-  .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 1.75rem; line-height: 1.05;
+  .name { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 2.5rem; line-height: 1.02;
     text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
   .name .nm { overflow: hidden; text-overflow: ellipsis; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); flex-shrink: 0; }
-  .sub { font-size: .8rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); flex-shrink: 0; }
+  .sub { position: relative; z-index: 2; font-size: .9rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .trend { font-family: var(--body); font-size: .72rem; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; text-transform: none; flex-shrink: 0; animation: trendIn .6s cubic-bezier(.3,1.6,.5,1); }
   .trend.up { background: rgba(62,207,142,.2); color: var(--good); }
   .trend.down { background: rgba(255,92,108,.2); color: var(--bad); }
@@ -126,7 +126,7 @@
   @keyframes numTick { 0% { transform: scale(1); } 25% { transform: scale(1.18); color: var(--gold); text-shadow: 0 0 24px var(--gold); } 100% { transform: scale(1); } }
   .remain small { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
-  .track-row { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+  .track-row { display: flex; align-items: center; gap: 10px; margin-top: 15px; }
   .track { position: relative; flex: 1; height: 20px; border-radius: 999px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 4px rgba(0,0,0,.55); }
   .clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
   .fill { position: relative; height: 100%; width: var(--p); border-radius: inherit;
@@ -262,7 +262,7 @@
   .row.steal.leader { box-shadow: 0 0 0 1px rgba(255,207,74,.35), 0 14px 44px -14px rgba(255,207,74,.45), 0 0 22px rgba(178,107,255,.32); }
   @keyframes stealSpin { to { --steal-ang: 360deg; } }
   .steal-tag { display: none; margin-left: 10px; padding: 3px 11px; border-radius: 999px; vertical-align: middle; white-space: nowrap;
-    font-family: var(--display); font-weight: 800; font-size: .78rem; letter-spacing: .07em; color: #1d1300;
+    font-family: var(--display); font-weight: 800; font-size: .9rem; letter-spacing: .07em; color: #1d1300;
     background: linear-gradient(110deg, #ffcd3c 20%, #fff2b0 40%, #ffcd3c 60%); background-size: 220% 100%;
     box-shadow: 0 3px 14px rgba(255,205,60,.5); animation: stealShine 2.4s linear infinite; }
   .row.steal .steal-tag { display: inline-block; }
@@ -326,6 +326,37 @@
   @keyframes cardFlash { 0%, 100% { filter: none; } 20% { filter: brightness(1.5) saturate(1.3); } 80% { filter: brightness(1.2); } }
   @media (prefers-reduced-motion: reduce) { .belt3d { animation: none; transform: rotateY(-18deg); } }
 
+
+  /* ===== Zone finale (5 000 restants ou moins) : la barre de progression est en flammes ===== */
+  .flames { display: none; position: absolute; left: 0; bottom: 62%; width: var(--p); height: calc(15px + 13px * var(--heat, 0)); padding: 0 6px; align-items: flex-end; justify-content: space-between;
+    pointer-events: none; z-index: 1; transition: width 1.5s cubic-bezier(.22,1,.36,1); }
+  .row.burning .flames { display: flex; }
+  .flames i { flex: 0 0 auto; width: 17px; height: 100%; margin: 0 -4px; transform-origin: 50% 100%; border-radius: 50% 50% 45% 45% / 78% 78% 22% 22%;
+    background: radial-gradient(ellipse at 50% 90%, #fffbd0 0%, #ffd23a 22%, #ff8a1f 50%, #e8281a 74%, rgba(232,40,26,0) 80%);
+    filter: blur(.8px) drop-shadow(0 0 7px rgba(255,110,20,.95)); animation: flameDance var(--dur, .8s) ease-in-out var(--del, 0s) infinite alternate; }
+  .flames i:nth-child(3n) { height: 100%; } .flames i:nth-child(3n+1) { height: 76%; } .flames i:nth-child(3n+2) { height: 58%; }
+  .flames i:nth-child(2n) { --dur: .62s; --del: -.2s; } .flames i:nth-child(5n) { --dur: .95s; --del: -.5s; } .flames i:nth-child(7n) { --dur: .5s; --del: -.1s; }
+  @keyframes flameDance {
+    0% { transform: scaleY(.7) scaleX(1.12) skewX(-8deg); opacity: .8; }
+    50% { transform: scaleY(1.05) scaleX(.92) skewX(6deg); opacity: 1; }
+    100% { transform: scaleY(1.2) scaleX(.84) skewX(-5deg); opacity: .95; } }
+  .flames b { position: absolute; bottom: 18%; width: 4px; height: 4px; border-radius: 50%; background: #ffd23a; box-shadow: 0 0 7px 1px #ff8a1f; opacity: 0; animation: ember var(--dur, 1.5s) ease-out var(--del, 0s) infinite; }
+  @keyframes ember { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx, 8px), -58px) scale(.2); opacity: 0; } }
+  .row.burning .fill { background: linear-gradient(90deg, #4a0707 0%, #b3140c 22%, #ff5a14 55%, #ffb21f 84%, #fff2a0 100%);
+    box-shadow: 0 0 16px rgba(255,100,20,.9), inset 0 0 8px rgba(255,230,140,.7); animation: fireGlow .45s ease-in-out infinite alternate; }
+  @keyframes fireGlow { from { filter: brightness(.9) saturate(1.1); } to { filter: brightness(1.28) saturate(1.35); } }
+  .row.burning .fill::before { opacity: .85; background-image: linear-gradient(100deg, transparent 0 30%, rgba(255,246,170,.75) 50%, transparent 70% 100%); background-size: 150px 100%; animation: fireFlow .8s linear infinite; }
+  @keyframes fireFlow { to { background-position: 150px 0; } }
+  .row.burning .track { box-shadow: inset 0 1px 4px rgba(0,0,0,.55), 0 0 22px rgba(255,90,20,.45); }
+  .row.burning .head { filter: drop-shadow(0 0 10px #ff7a1a) drop-shadow(0 0 24px #ff3a10); }
+  .row.burning .head::before { content: "🔥"; position: absolute; left: 50%; bottom: 56%; font-size: calc(1.6em + 1em * var(--heat, 0)); line-height: 1; transform-origin: 50% 100%; transform: translateX(-50%); animation: headFire .42s ease-in-out infinite alternate; }
+  @keyframes headFire { from { transform: translateX(-50%) scale(.88) rotate(-5deg); } to { transform: translateX(-50%) scale(1.22) rotate(5deg); } }
+  .row.burning .pct { color: #ffb347; text-shadow: 0 0 12px #ff5a14, 0 0 4px #fff2a0; animation: pctFlick .5s ease-in-out infinite alternate; }
+  @keyframes pctFlick { from { text-shadow: 0 0 8px #ff5a14, 0 0 3px #fff2a0; } to { text-shadow: 0 0 18px #ff3a10, 0 0 6px #fff2a0; } }
+  .row.burning .remain .num { color: #ffe3a3; text-shadow: 0 0 18px rgba(255,100,20,.75); }
+  .row.ignite { animation: igniteFlash 1.4s ease; }
+  @keyframes igniteFlash { 0% { filter: none; } 14% { filter: brightness(1.7) saturate(1.6) hue-rotate(-12deg); } 100% { filter: none; } }
+
   /* Écran de code */
   .gate { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6,9,20,.82); backdrop-filter: blur(14px); }
   .gate.show { display: flex; animation: fadeIn .35s ease both; }
@@ -359,7 +390,7 @@
     .page { padding: 14px 14px 30px; }
     .rank { height: 46px; font-size: 1.7rem; border-radius: 12px; }
     .row { gap: 10px; padding: 10px 12px 10px 10px; }
-    .name { font-size: 1.2rem; gap: 7px; }
+    .name { font-size: 1.6rem; gap: 7px; }
     .remain .num { font-size: 1.9rem; }
     .remain small { display: none; }
     .head { font-size: 1.25rem; }
@@ -549,6 +580,7 @@
           <div class="track">
             <div class="clip"><div class="fill"></div></div>
             <i class="tick" style="left:25%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:75%"></i>
+            <div class="flames" aria-hidden="true"></div>
             <div class="head"><span>🎲</span></div>
           </div>
           <div class="pct"></div><div class="flag" aria-hidden="true">🏁</div>
@@ -556,12 +588,20 @@
       </div>
       <i class="steal-ring" aria-hidden="true"></i>`;
     li.querySelector('.nm').textContent = t.name;
+    let fl = ''; for (let k = 0; k < 24; k++) fl += '<i></i>';
+    for (let k = 0; k < 12; k++) fl += `<b style="left:${(4 + k * 8 + Math.random() * 6).toFixed(0)}%;--dx:${(Math.random() * 30 - 15).toFixed(0)}px;--dur:${(1.1 + Math.random() * 1.2).toFixed(2)}s;--del:${(-Math.random() * 2).toFixed(2)}s"></b>`;
+    li.querySelector('.flames').innerHTML = fl;
     t.el = li;
     board.appendChild(li);
   }
   const pctOf = t => START > 0 ? Math.max(0, Math.min(100, (START - t.remaining) / START * 100)) : 0;
   const canSteal = t => t.total >= STEAL_AT && !!cur && cur.status === 'live';
-  const zoneClass = rem => rem === 0 ? '' : rem < RED ? 'z-red' : rem < GREEN ? 'z-green' : '';
+  const zoneClass = rem => rem === 0 ? '' : rem <= RED ? 'z-red' : rem < GREEN ? 'z-green' : '';
+  // barre en flammes dès qu'il reste 5 000 points ou moins (y compris à 0)
+  function setBurn(t) {
+    t.el.classList.toggle('burning', t.remaining <= RED);
+    t.el.style.setProperty('--heat', Math.max(0, Math.min(1, 1 - t.remaining / RED)).toFixed(3));
+  }
   const subText = t => t.rounds > 0 ? `${t.rounds} tour${t.rounds > 1 ? 's' : ''} · moy. ${fmt(t.total / t.rounds)} par tour` : 'pas encore joué';
 
   function paint(t) {
@@ -573,6 +613,7 @@
     el.querySelector('.sub').textContent = subText(t);
     el.classList.remove('z-green', 'z-red');
     const z = zoneClass(t.remaining); if (z) el.classList.add(z);
+    setBurn(t);
     el.classList.toggle('steal', canSteal(t));
   }
 
@@ -758,11 +799,12 @@
     el.querySelector('.pct').textContent = Math.round(pctOf(t)) + ' %';
     el.querySelector('.sub').textContent = subText(t);
     el.classList.remove('z-green', 'z-red'); const z = zoneClass(now); if (z) el.classList.add(z);
+    setBurn(t);
     const nowSteal = canSteal(t); el.classList.toggle('steal', nowSteal);
     if (nowSteal && !couldSteal && !isYum) later(() => announceSteal(t), 900);
 
     if (!isYum) {
-      if (old >= RED && now < RED) later(() => { toast(`🔥 ${t.name} entre dans la zone finale !`, true); }, 900);
+      if (old > RED && now <= RED) later(() => { toast(`🔥 ${t.name} est en feu : plus que ${fmt(now)} !`, true); ignite(t); }, 900);
     }
 
     const newRank = computeOrder().indexOf(t) + 1;
@@ -783,6 +825,14 @@
     retrigger(t.el, 'steal-flash');
     const r = t.el.getBoundingClientRect(); firework(r.left + 60, r.top + r.height / 2);
     addFeed({ c: t.c, html: `🥷 <b>${esc(t.name)}</b> a fait 5 000 points<br><span style="color:var(--gold)">elle peut désormais voler !</span>` });
+  }
+
+  // l'équipe entre dans la zone finale : la barre s'embrase
+  function ignite(t) {
+    retrigger(t.el, 'ignite');
+    const head = t.el.querySelector('.head');
+    sparks(head, '#ff7a1a'); later(() => sparks(head, '#ffd23a'), 250); later(() => sparks(head, '#ff3a10'), 500);
+    addFeed({ c: t.c, html: `🔥 <b>${esc(t.name)}</b> est en feu !<br><span style="color:var(--gold)">plus que ${fmt(t.remaining)} points</span>` });
   }
 
   function finish(t, yum) {
