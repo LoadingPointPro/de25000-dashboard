@@ -351,11 +351,70 @@
   .row.burning .head { filter: drop-shadow(0 0 10px #ff7a1a) drop-shadow(0 0 24px #ff3a10); }
   .row.burning .head::before { content: "🔥"; position: absolute; left: 50%; bottom: 56%; font-size: calc(1.6em + 1em * var(--heat, 0)); line-height: 1; transform-origin: 50% 100%; transform: translateX(-50%); animation: headFire .42s ease-in-out infinite alternate; }
   @keyframes headFire { from { transform: translateX(-50%) scale(.88) rotate(-5deg); } to { transform: translateX(-50%) scale(1.22) rotate(5deg); } }
+  .row.done .head::before { display: none; }
   .row.burning .pct { color: #ffb347; text-shadow: 0 0 12px #ff5a14, 0 0 4px #fff2a0; animation: pctFlick .5s ease-in-out infinite alternate; }
   @keyframes pctFlick { from { text-shadow: 0 0 8px #ff5a14, 0 0 3px #fff2a0; } to { text-shadow: 0 0 18px #ff3a10, 0 0 6px #fff2a0; } }
   .row.burning .remain .num { color: #ffe3a3; text-shadow: 0 0 18px rgba(255,100,20,.75); }
   .row.ignite { animation: igniteFlash 1.4s ease; }
   @keyframes igniteFlash { 0% { filter: none; } 14% { filter: brightness(1.7) saturate(1.6) hue-rotate(-12deg); } 100% { filter: none; } }
+
+
+  /* ===== Hall of Fame des YUM ===== */
+  .hofc { position: relative; padding: 10px 14px 12px; border-radius: 18px; border: 1px solid rgba(255,207,74,.35);
+    background: linear-gradient(160deg, rgba(48,36,16,.78), rgba(17,25,54,.9)); box-shadow: 0 10px 30px -14px rgba(255,207,74,.55); overflow: hidden; }
+  .hofc::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #ff5c9c, #ffcf4a, #3ecf8e, #4f8cff, #b26bff); }
+  .hofc-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--display); font-weight: 700; font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .hofc-title button { background: none; border: 1px solid rgba(255,207,74,.4); color: var(--gold); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: .72rem; letter-spacing: .1em; cursor: pointer; }
+  .hofc-title button:hover { background: rgba(255,207,74,.15); }
+  .hof-show { display: flex; align-items: center; gap: 14px; min-height: 84px; margin-top: 8px; }
+  .hof-show.swap { animation: hofSwap .7s cubic-bezier(.2,1.2,.4,1); }
+  @keyframes hofSwap { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+  .hof-av { flex: 0 0 auto; width: 78px; height: 78px; padding: 3px; border-radius: 50%; box-sizing: border-box; background: conic-gradient(from 0deg, #ff5c9c, #ffcf4a, #3ecf8e, #4f8cff, #b26bff, #ff5c9c);
+    box-shadow: 0 0 18px rgba(255,207,74,.45); display: grid; place-items: center; overflow: hidden; }
+  .hof-av > * { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .hof-av:not(:has(img)) { font-size: 2.2rem; background: conic-gradient(from 0deg, #ff5c9c, #ffcf4a, #3ecf8e, #4f8cff, #b26bff, #ff5c9c); }
+  .hof-info { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .hof-info b { font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1.05; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hof-info span { font-size: .9rem; color: var(--gold); font-weight: 600; }
+  .hof-info em { font-style: normal; font-size: .72rem; color: var(--muted); letter-spacing: .1em; }
+  .hof-empty { font-size: .9rem; color: var(--muted); line-height: 1.4; text-align: center; width: 100%; }
+  .hof-btn { background: var(--surface); border: 1px solid rgba(255,207,74,.4); color: var(--gold); border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
+  .hof-btn:hover { background: rgba(255,207,74,.14); }
+  .feed { max-height: max(calc(var(--n, 2) * (var(--row-h) + var(--gap)) - var(--gap) - 250px - 160px), 230px); }
+
+  .hg { position: fixed; inset: 0; z-index: 2200; display: none; flex-direction: column; padding: 4vh 4vw; overflow: auto; cursor: pointer;
+    background: radial-gradient(ellipse at 50% -10%, rgba(255,207,74,.16), transparent 55%), rgba(6,9,22,.96); }
+  .hg.show { display: flex; animation: fadeIn .35s ease both; }
+  .hg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 3vh; }
+  .hg-title { display: flex; align-items: center; gap: 16px; }
+  .hg-e { font-size: clamp(1.8rem, 4vw, 3.4rem); line-height: 1; }
+  .hg-head h2 { margin: 0; font-family: var(--display); font-size: clamp(1.8rem, 4vw, 3.4rem); letter-spacing: .08em; text-transform: uppercase;
+    background: linear-gradient(90deg, #ff5c9c, #ffcf4a, #3ecf8e, #4f8cff, #b26bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hg-head small { color: var(--muted); font-size: clamp(.75rem, 1.1vw, 1rem); letter-spacing: .12em; text-transform: uppercase; }
+  .hg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 14vw, 220px), 1fr)); gap: clamp(12px, 1.6vw, 26px); }
+  .hg-card { text-align: center; padding: 18px 10px 14px; border-radius: 18px; background: rgba(23,32,66,.8); border: 1px solid rgba(255,207,74,.22); animation: hofSwap .6s cubic-bezier(.2,1.2,.4,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .hg-card .hof-av { width: clamp(84px, 9vw, 150px); height: clamp(84px, 9vw, 150px); margin: 0 auto 10px; }
+  .hg-card b { display: block; font-family: var(--display); font-size: clamp(1.1rem, 1.7vw, 1.8rem); text-transform: uppercase; letter-spacing: .03em; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hg-card span { display: block; margin-top: 3px; color: var(--gold); font-size: clamp(.75rem, 1vw, 1rem); font-weight: 600; }
+  .hg-empty { margin: auto; color: var(--muted); font-size: 1.2rem; text-align: center; }
+
+  .hs { position: fixed; inset: 0; z-index: 2300; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.2vh; cursor: pointer;
+    background: radial-gradient(circle at center, rgba(40,28,6,.55), rgba(6,9,22,.92)); }
+  .hs.show { display: flex; animation: fadeIn .4s ease both; }
+  .hs.hide { animation: fadeOut .6s ease both; }
+  .hs-e { font-size: clamp(2rem, 6vh, 4rem); line-height: 1; }
+  .hs-k { font-family: var(--display); font-weight: 700; font-size: clamp(1.2rem, 3vw, 2.6rem); letter-spacing: .3em; text-transform: uppercase; color: var(--gold); text-shadow: 0 0 24px rgba(255,207,74,.7); }
+  .hs-av { width: clamp(180px, 26vh, 340px); height: clamp(180px, 26vh, 340px); padding: 8px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; font-size: clamp(4rem, 11vh, 8rem);
+    background: conic-gradient(from 0deg, #ff5c9c, #ffcf4a, #3ecf8e, #4f8cff, #b26bff, #ff5c9c); box-shadow: 0 0 60px rgba(255,207,74,.6), 0 0 140px rgba(255,92,156,.35); }
+  .hs-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .hs.go .hs-av { animation: hsPop 1.1s cubic-bezier(.2,1.5,.35,1) both, hsGlow 2.2s ease-in-out 1.1s infinite alternate; }
+  @keyframes hsPop { 0% { transform: scale(0) rotate(-200deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes hsGlow { to { box-shadow: 0 0 90px rgba(255,207,74,.9), 0 0 190px rgba(255,92,156,.5); transform: scale(1.04); } }
+  .hs-name { font-family: var(--display); font-weight: 700; font-size: clamp(2.6rem, 9vh, 7rem); line-height: 1; text-transform: uppercase; letter-spacing: .04em;
+    background: linear-gradient(90deg, #ff5c9c, #ffcf4a, #3ecf8e, #4f8cff, #b26bff); -webkit-background-clip: text; background-clip: text; color: transparent; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hs-date { font-size: clamp(1rem, 2.6vh, 2rem); color: var(--text); opacity: .85; letter-spacing: .08em; }
+  .hs.go .hs-k, .hs.go .hs-name, .hs.go .hs-date { animation: hsUp .8s cubic-bezier(.2,1.2,.4,1) .5s both; }
+  @keyframes hsUp { from { opacity: 0; transform: translateY(40px); } }
 
   /* Écran de code */
   .gate { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6,9,20,.82); backdrop-filter: blur(14px); }
@@ -429,6 +488,7 @@
       </div>
     </div>
     <div class="top-right">
+      <button class="hof-btn" id="hofBtn" type="button" title="Voir tous les YUM (touche H)">🏅 Hall of Fame</button>
       <button class="code-pill" id="codeBtn" type="button" title="Changer de partie"><small>Code</small><b id="codeVal">····</b></button>
       <div class="live off" id="live"><i></i><span id="liveTxt">HORS LIGNE</span></div>
     </div>
@@ -450,6 +510,10 @@
       <div class="belt-holder" id="beltHolder"><span class="dot"></span><b id="beltName">Ceinture vacante</b></div>
       <div class="belt-sub" id="beltSub">le premier à marquer la remporte</div>
     </section>
+    <section class="hofc" id="hofCard" aria-label="Hall of Fame des YUM">
+      <div class="hofc-title"><span>🏅 Hall of Fame YUM <span id="hofCount"></span></span><button type="button" id="hofAll">Voir tout</button></div>
+      <div class="hof-show" id="hofShow"><div class="hof-empty">Aucun YUM pour l’instant…<br>sois le premier ! 🎲</div></div>
+    </section>
     <aside class="feed" aria-live="polite">
       <h2><i></i>En direct</h2>
       <ul id="feed"></ul>
@@ -462,6 +526,19 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+
+<div class="hg" id="hofGallery" role="dialog" aria-label="Hall of Fame des YUM">
+  <div class="hg-head"><div class="hg-title"><span class="hg-e">🏅</span><h2>Hall of Fame des YUM</h2></div><small id="hgCount"></small></div>
+  <div class="hg-grid" id="hgGrid"></div>
+</div>
+
+<div class="hs" id="hofSpot" aria-live="polite">
+  <div class="hs-e">🎲</div>
+  <div class="hs-k">Nouveau au Hall of Fame !</div>
+  <div class="hs-av" id="hsAv">🎲</div>
+  <div class="hs-name" id="hsName"></div>
+  <div class="hs-date" id="hsDate"></div>
+</div>
 
 <div class="overlay" id="overlay">
   <div class="w-emoji" id="wEmoji">🎲</div>
@@ -1045,7 +1122,7 @@
       if (typeof mqtt === 'undefined') { setLive('off'); resolve(false); return; }
       const my = ++token;
       const keepCode = code;
-      setLive('conn'); closeClients(); gotFirst = false;
+      setLive('conn'); closeClients(); gotFirst = false; hofSeq = 0;
       const id = 'dash-' + Math.random().toString(36).slice(2, 10);
       let done = false;
       const finish = ok => { if (done) return; done = true; resolve(ok); };
@@ -1061,6 +1138,7 @@
         cl.on('message', (topic, payload) => {
           if (my !== token) return;
           let msg; try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+          if (topic.endsWith('/hof')) { onHof(msg); return; }
           if (topic.endsWith('/next')) { if (gotFirst && msg.next) followNext(msg.next); return; }
           if (!topic.endsWith('/state') || !msg.teams) return;
           if (!gotFirst) {
@@ -1092,6 +1170,82 @@
     const ok = await connect(newCode, 10000);
     if (!ok) openGate('La nouvelle partie n\u2019est pas encore visible. Entre le code ' + newCode + ' dans un instant.');
   }
+
+
+  /* ---------- Hall of Fame des YUM ---------- */
+  let hofList = [], hofTotal = 0, hofSeq = 0, hofReady = false, hofKnown = new Map(), hofIdx = 0, hofTimer = null, spotQueue = [], spotBusy = false, spotTimer = null;
+  const hofDate = ts => ts ? new Date(ts).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const okImg = s => (typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{20,60000}$/.test(s)) ? s : '';
+  const hofAvatar = e => e.t ? `<img src="${e.t}" alt="">` : '🎲';
+
+  function onHof(msg) {
+    if (!msg || !Array.isArray(msg.list) || !(msg.seq > hofSeq)) return;
+    hofSeq = msg.seq;
+    const list = msg.list.slice(0, 60).map(e => ({ id: String((e && e.i) || '').slice(0, 40), n: String((e && e.n) || '').slice(0, 40), d: Number(e && e.d) || 0, t: okImg(e && e.t) })).filter(e => e.id);
+    const fresh = [];
+    if (hofReady) list.forEach(e => { const k = hofKnown.get(e.id); if (e.t && (!k || !k.t) && Date.now() - e.d < 600000) fresh.push(e); });
+    hofKnown = new Map(list.map(e => [e.id, e]));
+    hofList = list; hofTotal = Number(msg.total) || list.length; hofReady = true;
+    renderHof();
+    fresh.forEach(spot);
+  }
+  function showHof(i, anim) {
+    const e = hofList[i], box = $('hofShow');
+    box.innerHTML = `<div class="hof-av">${hofAvatar(e)}</div><div class="hof-info"><b>${esc(e.n)}</b><span>${hofDate(e.d)}</span><em>${i + 1} / ${hofList.length}</em></div>`;
+    if (anim) retrigger(box, 'swap');
+  }
+  function renderHof() {
+    $('hofCount').textContent = hofList.length ? '· ' + hofTotal : '';
+    clearInterval(hofTimer);
+    if (!hofList.length) {
+      $('hofShow').innerHTML = '<div class="hof-empty">Aucun YUM pour l\u2019instant…<br>sois le premier ! 🎲</div>';
+    } else {
+      hofIdx = Math.min(hofIdx, hofList.length - 1); showHof(hofIdx, false);
+      if (hofList.length > 1) hofTimer = setInterval(() => { hofIdx = (hofIdx + 1) % hofList.length; showHof(hofIdx, true); }, 5000);
+    }
+    if ($('hofGallery').classList.contains('show')) fillGallery();
+  }
+  function fillGallery() {
+    $('hgCount').textContent = hofList.length ? (hofTotal || hofList.length) + ' YUM' + (hofTotal > 1 ? 's' : '') + ' · Échap pour fermer' : 'Échap pour fermer';
+    $('hgGrid').innerHTML = hofList.length
+      ? hofList.map((e, i) => `<div class="hg-card" style="--i:${Math.min(i, 24)}"><div class="hof-av">${hofAvatar(e)}</div><b>${esc(e.n)}</b><span>${hofDate(e.d)}</span></div>`).join('')
+      : '<div class="hg-empty">Aucun YUM pour l\u2019instant.<br>Le premier à faire un YUM entre dans la légende ! 🎲</div>';
+  }
+  function openGallery() { fillGallery(); $('hofGallery').classList.add('show'); }
+  function closeGallery() { $('hofGallery').classList.remove('show'); }
+  $('hofBtn').addEventListener('click', openGallery);
+  $('hofAll').addEventListener('click', openGallery);
+  $('hofGallery').addEventListener('click', closeGallery);
+  document.addEventListener('keydown', ev => {
+    if (ev.target && /input|textarea/i.test(ev.target.tagName)) return;
+    if (ev.key === 'Escape') { closeGallery(); closeSpot(); }
+    else if ((ev.key === 'h' || ev.key === 'H') && !$('gate').classList.contains('show')) { $('hofGallery').classList.contains('show') ? closeGallery() : openGallery(); }
+  });
+
+  // Mise en avant d'un nouvel entré (quand sa photo arrive)
+  function spot(e) { spotQueue.push(e); if (!spotBusy) runSpot(); }
+  function runSpot() {
+    const e = spotQueue.shift();
+    if (!e) { spotBusy = false; return; }
+    spotBusy = true;
+    const o = $('hofSpot');
+    $('hsAv').innerHTML = hofAvatar(e); $('hsName').textContent = e.n; $('hsDate').textContent = hofDate(e.d);
+    o.classList.remove('hide'); o.classList.add('show'); retrigger(o, 'go');
+    addFeed({ c: '#ffcf4a', html: `🏅 <b>${esc(e.n)}</b> entre au Hall of Fame des YUM !` });
+    if (!reduceMotion()) {
+      confetti(130); cannon('left', 70); cannon('right', 70);
+      for (let k = 0; k < 5; k++) setTimeout(() => firework(innerWidth * (.15 + .175 * k), innerHeight * rnd(.22, .42)), 350 * k);
+    }
+    clearTimeout(spotTimer); spotTimer = setTimeout(closeSpot, 6500);
+  }
+  function closeSpot() {
+    const o = $('hofSpot');
+    if (!o.classList.contains('show') || o.classList.contains('hide')) return;
+    clearTimeout(spotTimer);
+    o.classList.add('hide');
+    setTimeout(() => { o.classList.remove('show', 'hide'); runSpot(); }, 600);
+  }
+  $('hofSpot').addEventListener('click', closeSpot);
 
   /* ---------- Écran du code ---------- */
   const gate = $('gate'), card = $('gateCard'), input = $('codeInput');
