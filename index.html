@@ -472,6 +472,32 @@
   .foot { margin-top: 22px; text-align: center; font-size: .78rem; color: var(--muted); }
   .gate-card .cancel { margin-top: 10px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: .85rem; text-decoration: underline; }
   .btn:disabled { opacity: .6; cursor: wait; }
+
+  /* ===== Démolition : la fiche gagnante détruit toutes les autres ===== */
+  html.dm-lock { overflow: hidden; }
+  .dm { position: fixed; pointer-events: none; z-index: 2700; }
+  .dm-piece { will-change: transform, opacity; }
+  .dm-piece .row, .dm-piece .row * { animation: none !important; transition: none !important; }
+  .dm-piece .row { cursor: default; }
+  .row.dm-winner { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,207,74,.85), 0 0 56px rgba(255,207,74,.7); animation: dmPulse 1s ease-in-out infinite alternate; }
+  @keyframes dmPulse { to { box-shadow: 0 0 0 3px #fff3b0, 0 0 90px 6px rgba(255,207,74,.95); } }
+  .row.dm-charge { animation: dmShake .06s linear infinite alternate, dmCharge 1.5s ease-in both; }
+  @keyframes dmShake { from { translate: -3px 1px; } to { translate: 3px -2px; } }
+  @keyframes dmCharge { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 0 0 4px #fff3b0, 0 0 100px 14px rgba(255,207,74,.95); } }
+  .dm-ret { border: 3px solid #ff3d5a; border-radius: 50%; box-shadow: 0 0 24px #ff3d5a, inset 0 0 24px rgba(255,61,90,.5); }
+  .dm-ret::before, .dm-ret::after { content: ""; position: absolute; background: #ff3d5a; }
+  .dm-ret::before { left: -22px; right: -22px; top: calc(50% - 1.5px); height: 3px; }
+  .dm-ret::after { top: -22px; bottom: -22px; left: calc(50% - 1.5px); width: 3px; }
+  .dm-bt { font-family: var(--display); font-weight: 800; font-size: clamp(3rem, 10vw, 9rem); line-height: 1; text-transform: uppercase; letter-spacing: .04em; color: #fff;
+    -webkit-text-stroke: 3px #1a0d00; paint-order: stroke fill; text-shadow: 0 0 50px #ff7a1a, 0 8px 0 #c1121f; }
+  .dm-bs { margin-top: 12px; font-family: var(--display); font-weight: 700; font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--gold); text-shadow: 0 2px 18px #000, 0 0 8px #000; letter-spacing: .14em; text-transform: uppercase; }
+  .dm-replay { pointer-events: auto; cursor: pointer; border: 0; border-radius: 999px; padding: 14px 28px; font-family: var(--display); font-weight: 800; font-size: 1.15rem; letter-spacing: .1em; text-transform: uppercase;
+    background: linear-gradient(90deg, #ffcf4a, #ff8a1f); color: #2a1c00; box-shadow: 0 10px 34px rgba(255,138,31,.55); z-index: 2850; transform: translateX(-50%); }
+  .dm-replay:hover { filter: brightness(1.1); }
+  .dm-btns { display: flex; gap: 12px; pointer-events: auto; z-index: 2850; transform: translateX(-50%); width: max-content; }
+  .dm-btns .dm-replay { position: static; transform: none; }
+  .dm-replay.dm-alt { background: var(--surface-2); color: var(--text); box-shadow: 0 8px 24px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.25); }
+  .dm-btn { background: linear-gradient(90deg, rgba(255,92,108,.22), rgba(255,138,31,.22)); }
 </style>
 </head>
 <body>
@@ -488,6 +514,7 @@
       </div>
     </div>
     <div class="top-right">
+      <button class="hof-btn dm-btn" id="dmBtn" type="button" title="La fiche en tête démolit toutes les autres (touche D)" style="border-color:rgba(255,138,31,.55);color:#ffb066">💥 Démolition</button>
       <button class="hof-btn" id="hofBtn" type="button" title="Voir tous les YUM (touche H)">🏅 Hall of Fame</button>
       <button class="code-pill" id="codeBtn" type="button" title="Changer de partie"><small>Code</small><b id="codeVal">····</b></button>
       <div class="live off" id="live"><i></i><span id="liveTxt">HORS LIGNE</span></div>
@@ -582,6 +609,7 @@
 
   /* ---------- Mode télé : tout le dashboard tient dans l'écran ---------- */
   let uiScale = 1;
+  const DMAPI = { on: () => false, cancel() {}, defer: () => false }; // branché par le module « Démolition » plus bas
   function fit() {
     const fitEl = $('fit'), root = document.documentElement;
     if (innerWidth < 981) { root.classList.remove('tv'); fitEl.style.width = fitEl.style.transform = ''; uiScale = 1; return; }
@@ -770,6 +798,7 @@
 
   /* ---------- Application d'un nouvel état ---------- */
   function rebuild(next) {
+    DMAPI.cancel();
     clearTimers(); hideOverlay(true);
     board.innerHTML = ''; teams = []; beltHolder = -2;
     START = next.start || 25000;
@@ -788,6 +817,10 @@
   }
 
   function applyState(next) {
+    if (DMAPI.on()) { // pendant une démolition : on garde le dernier état, sauf nouvelle partie
+      if ((next.ev && next.ev.type === 'new') || next.next) DMAPI.cancel();
+      else if (DMAPI.defer(next)) return;
+    }
     if (next.seq && next.seq <= lastSeq) return;
     if (next.seq) lastSeq = next.seq;
     if (next.next) { followNext(next.next); return; }
@@ -1273,6 +1306,344 @@
   window.addEventListener('resize', () => place(false));
 
   /* ---------- Démarrage ---------- */
+
+  /* ---------- Démolition : la fiche gagnante détruit toutes les autres (bouton 💥 ou touche D) ---------- */
+  (function demolition() {
+
+  /* ---------- Démolition : la fiche gagnante détruit toutes les autres ---------- */
+  const DM = { timers: [], anims: [], on: false, win: null, pending: null };
+  const dT = (fn, ms) => { const id = setTimeout(fn, ms); DM.timers.push(id); return id; };
+  const dA = (el, kf, opt) => { const a = el.animate(kf, opt); DM.anims.push(a); return a; };
+  function dEl(css, html) { const e = document.createElement('div'); e.className = 'dm'; Object.assign(e.style, css || {}); if (html != null) e.innerHTML = html; document.body.appendChild(e); return e; }
+  const rowY = el => { const m = /translateY\(([-\d.]+)px\)/.exec(el.style.transform || ''); return m ? parseFloat(m[1]) : 0; };
+  const ctr = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const rr = (a, b) => a + Math.random() * (b - a);
+
+  function cancelDemo() {
+    DM.timers.forEach(clearTimeout); DM.timers = [];
+    DM.anims.forEach(a => { try { a.cancel(); } catch (e) {} }); DM.anims = [];
+    document.querySelectorAll('.dm').forEach(e => e.remove());
+    if (DM.on) {
+      teams.forEach(t => {
+        const el = t.el; if (!el) return;
+        if (el.dataset.dmCls != null) el.className = el.dataset.dmCls;
+        ['visibility', 'opacity', 'transformOrigin', 'translate', 'rotate', 'scale', 'filter'].forEach(p => { el.style[p] = ''; });
+        el.style.zIndex = String(10 - t.rank);
+      });
+    }
+    DM.on = false; document.documentElement.classList.remove('dm-lock');
+  }
+
+  /* briques d'effets */
+  function ballistic(el, ox, oy, o) {
+    el.style.transformOrigin = ox + 'px ' + oy + 'px';
+    const N = 14, kf = [], fade = o.fade == null ? .6 : o.fade;
+    for (let i = 0; i <= N; i++) {
+      const f = i / N, t = f * o.dur / 1000;
+      const k = { offset: f, transform: `translate(${(o.vx * t).toFixed(1)}px, ${(o.vy * t + .5 * o.g * t * t).toFixed(1)}px) rotate(${((o.spin || 0) * t).toFixed(1)}deg)`, opacity: f < fade ? 1 : Math.max(0, 1 - (f - fade) / (1 - fade)) };
+      if (o.burn) k.filter = `brightness(${(1 - .65 * f).toFixed(2)}) sepia(${(.8 * f).toFixed(2)})`;
+      if (o.ash) k.filter = `grayscale(${f.toFixed(2)}) brightness(${(1 - .5 * f).toFixed(2)}) blur(${(6 * f).toFixed(1)}px)`;
+      kf.push(k);
+    }
+    const a = dA(el, kf, { duration: o.dur, delay: o.delay || 0, easing: 'linear', fill: 'both' });
+    a.onfinish = () => el.remove();
+    return a;
+  }
+  function screenFlash(color, ms) { const e = dEl({ inset: '0', background: color, zIndex: 2690 }); dA(e, [{ opacity: .85 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => e.remove(); }
+  function shakePage(px, ms) {
+    const pg = document.querySelector('.page'), kf = [], N = Math.max(4, Math.round(ms / 40));
+    for (let i = 0; i <= N; i++) { const k = 1 - i / N; kf.push({ translate: `${(rr(-px, px) * k).toFixed(1)}px ${(rr(-px, px) * k * .7).toFixed(1)}px` }); }
+    dA(pg, kf, { duration: ms, easing: 'linear' });
+  }
+  function flash(x, y, size, color, ms) {
+    const e = dEl({ left: x - size / 2 + 'px', top: y - size / 2 + 'px', width: size + 'px', height: size + 'px', borderRadius: '50%', background: `radial-gradient(circle, #fff 0%, ${color} 38%, rgba(255,255,255,0) 70%)` });
+    dA(e, [{ transform: 'scale(.15)', opacity: 1 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: ms || 480, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  function ring(x, y, size, color, delay) {
+    const e = dEl({ left: x - size / 2 + 'px', top: y - size / 2 + 'px', width: size + 'px', height: size + 'px', borderRadius: '50%', border: `5px solid ${color}`, boxShadow: `0 0 24px ${color}` });
+    dA(e, [{ transform: 'scale(.1)', opacity: .95 }, { transform: 'scale(1.8)', opacity: 0 }], { duration: 650, delay: delay || 0, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }).onfinish = () => e.remove();
+  }
+  function pop(emoji, x, y, size) {
+    const e = dEl({ left: x + 'px', top: y + 'px', fontSize: size + 'px', lineHeight: 1, margin: `${-size / 2}px 0 0 ${-size / 2}px` }, emoji);
+    dA(e, [{ transform: 'scale(0) rotate(-20deg)', opacity: 0 }, { transform: 'scale(1.25) rotate(8deg)', opacity: 1, offset: .3 }, { transform: 'scale(1) rotate(0)', opacity: 1, offset: .6 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 620, fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  function sparkBurst(x, y, n, colors, speed, up) {
+    for (let i = 0; i < n; i++) {
+      const s = rr(3, 8), c = colors[i % colors.length];
+      const e = dEl({ left: x - s / 2 + 'px', top: y - s / 2 + 'px', width: s + 'px', height: s + 'px', borderRadius: '50%', background: c, boxShadow: `0 0 8px 2px ${c}` });
+      const ang = rr(0, Math.PI * 2), sp = rr(.3, 1) * speed;
+      ballistic(e, s / 2, s / 2, { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - (up || 0), g: 1400, dur: rr(600, 1100), fade: .4 });
+    }
+  }
+  function smoke(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const s = rr(70, 130);
+      const e = dEl({ left: x - s / 2 + rr(-60, 60) + 'px', top: y - s / 2 + 'px', width: s + 'px', height: s + 'px', borderRadius: '50%', filter: 'blur(5px)',
+        background: 'radial-gradient(circle, rgba(215,215,215,.55), rgba(70,70,70,.25) 55%, rgba(0,0,0,0) 72%)' });
+      dA(e, [{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: .9, offset: .2 }, { transform: `translate(${rr(-60, 60)}px, ${-rr(110, 220)}px) scale(${rr(1.6, 2.4)})`, opacity: 0 }],
+        { duration: rr(1200, 1900), delay: rr(0, 300), easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove();
+    }
+  }
+  function scorch(r) {
+    const e = dEl({ left: r.left - 30 + 'px', top: r.top - 10 + 'px', width: r.width + 60 + 'px', height: r.height + 20 + 'px', borderRadius: '50%', filter: 'blur(8px)', background: 'radial-gradient(ellipse, rgba(0,0,0,.85), rgba(0,0,0,0) 70%)', zIndex: 2600 });
+    dA(e, [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 2600, fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  function banner(text, sub, ms, top) {
+    const e = dEl({ left: 0, right: 0, top: top || '30%', textAlign: 'center', zIndex: 2800 }, `<div class="dm-bt">${text}</div>${sub ? `<div class="dm-bs">${sub}</div>` : ''}`);
+    dA(e, [{ opacity: 0, transform: 'scale(2.6)' }, { opacity: 1, transform: 'scale(1)', offset: .16 }, { opacity: 1, transform: 'scale(1)', offset: .82 }, { opacity: 0, transform: 'scale(.96)' }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  function reticle(r) {
+    const c = ctr(r), e = dEl({ left: c.x - 70 + 'px', top: c.y - 70 + 'px', width: '140px', height: '140px' }); e.classList.add('dm-ret');
+    dA(e, [{ transform: 'scale(3) rotate(90deg)', opacity: 0 }, { transform: 'scale(1) rotate(0)', opacity: 1, offset: .55 }, { transform: 'scale(.9)', opacity: 1, offset: .8 }, { transform: 'scale(.8)', opacity: 0 }], { duration: 640, fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  function winKick() { dA(DM.win.el, [{ scale: '1' }, { scale: '1.035' }, { scale: '1' }], { duration: 300, easing: 'ease-out' }); }
+
+  /* projectile lancé par la fiche gagnante (avec traînée) */
+  function fly(emoji, a, b, dur, o) {
+    o = o || {};
+    const size = o.size || 90, N = 16, kf = [];
+    for (let i = 0; i <= N; i++) {
+      const f = i / N, e = o.ease === 'lin' ? f : f * f;
+      kf.push({ offset: f, transform: `translate(${(a.x + (b.x - a.x) * e).toFixed(1)}px, ${(a.y + (b.y - a.y) * e - (o.arc || 0) * 4 * f * (1 - f)).toFixed(1)}px) rotate(${((o.spin || 0) * f).toFixed(1)}deg)` });
+    }
+    const mkEl = op => dEl({ left: 0, top: 0, fontSize: size + 'px', lineHeight: 1, margin: `${-size / 2}px 0 0 ${-size / 2}px`, opacity: op, filter: o.glow ? `drop-shadow(0 0 18px ${o.glow})` : '', zIndex: 2750 }, emoji);
+    for (let k = 1; k <= (o.trail || 0); k++) { const g = mkEl(.5 / k); dA(g, kf, { duration: dur, delay: k * 34, easing: 'linear', fill: 'both' }).onfinish = () => g.remove(); }
+    const el = mkEl(1), a1 = dA(el, kf, { duration: dur, easing: 'linear', fill: 'forwards' });
+    if (!o.keep) a1.onfinish = () => el.remove();
+    return el;
+  }
+
+  /* éclats : triangles irréguliers ou tuiles, chacun est une vraie copie découpée de la fiche */
+  function shardPolys(w, h, cols, rows) {
+    const p = [];
+    for (let j = 0; j <= rows; j++) { p[j] = []; for (let i = 0; i <= cols; i++) {
+      let x = i * w / cols, y = j * h / rows;
+      if (i > 0 && i < cols) x += (Math.random() - .5) * w / cols * .6;
+      if (j > 0 && j < rows) y += (Math.random() - .5) * h / rows * .6;
+      p[j][i] = [x, y];
+    } }
+    const out = [];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const a = p[j][i], b = p[j][i + 1], c = p[j + 1][i + 1], d = p[j + 1][i];
+      (Math.random() < .5 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]).forEach(t => out.push(t));
+    }
+    return out.map(t => ({ poly: t, cx: (t[0][0] + t[1][0] + t[2][0]) / 3, cy: (t[0][1] + t[1][1] + t[2][1]) / 3 }));
+  }
+  function tilePolys(w, h, cols, rows) {
+    const out = [], tw = w / cols, th = h / rows;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const x0 = i * tw, y0 = j * th, x1 = x0 + tw + .5, y1 = y0 + th + .5;
+      out.push({ poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 });
+    }
+    return out;
+  }
+  function pieceBox(row, r, poly) {
+    const s = uiScale || 1;
+    const box = dEl({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    box.classList.add('dm-piece');
+    box.style.clipPath = 'polygon(' + poly.map(p => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(',') + ')';
+    const inner = document.createElement('div');
+    inner.style.cssText = `position:absolute;left:0;top:0;width:${(r.width / s).toFixed(1)}px;height:${(r.height / s).toFixed(1)}px;transform:scale(${s});transform-origin:0 0;`;
+    const c = row.cloneNode(true), col = row.style.getPropertyValue('--c'), heat = row.style.getPropertyValue('--heat');
+    c.classList.remove('hit', 'done', 'dm-charge', 'dm-winner', 'fallen', 'crown-wait');
+    c.style.cssText = `position:absolute;left:0;right:0;top:0;height:${(r.height / s).toFixed(1)}px;transform:none;transition:none;animation:none;visibility:visible;opacity:1;filter:none;`;
+    c.style.setProperty('--c', col); if (heat) c.style.setProperty('--heat', heat);
+    inner.appendChild(c); box.appendChild(inner);
+    return box;
+  }
+  function shatter(row, o) {
+    const r = row.getBoundingClientRect();
+    shardPolys(r.width, r.height, o.cols, o.rows).forEach(p => {
+      const box = pieceBox(row, r, p.poly);
+      let dx = r.left + p.cx - o.x, dy = r.top + p.cy - o.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const sp = o.speed * rr(.5, 1.4) * (1 + 90 / (d + 60));
+      ballistic(box, p.cx, p.cy, { vx: dx * sp + rr(-60, 60), vy: dy * sp * .8 - o.up * rr(.5, 1.2), g: o.g, spin: rr(-o.spin, o.spin), dur: o.dur * rr(.85, 1.15), burn: o.burn });
+    });
+    row.style.visibility = 'hidden';
+  }
+
+  /* 1) POING : fissures puis la fiche éclate en morceaux */
+  function effPunch(row, r, W) {
+    const c = ctr(r), s = ctr(W);
+    fly('👊', { x: s.x + 140, y: s.y }, c, 360, { size: 130, spin: -25, trail: 5, glow: '#ffcd3c' });
+    dT(() => {
+      flash(c.x, c.y, 360, '#ffe27a'); ring(c.x, c.y, 300, '#fff'); pop('💥', c.x, c.y, 130); shakePage(16, 440);
+      // fissures
+      const w = r.width, h = r.height; let paths = '';
+      for (let i = 0; i < 9; i++) {
+        let ang = i / 9 * Math.PI * 2 + rr(-.3, .3), x = w / 2, y = h / 2, d = `M${x} ${y}`;
+        for (let k = 0; k < 14; k++) { ang += rr(-.45, .45); x += Math.cos(ang) * rr(20, 38); y += Math.sin(ang) * rr(20, 38); d += `L${x.toFixed(0)} ${y.toFixed(0)}`; if (x < -10 || x > w + 10 || y < -10 || y > h + 10) break; }
+        paths += `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px #000)"/>`;
+      }
+      const cr = dEl({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', overflow: 'hidden', zIndex: 2740 }, `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${paths}</svg>`);
+      cr.querySelectorAll('path').forEach(p => dA(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 170, fill: 'forwards' }));
+      dT(() => { cr.remove(); shatter(row, { x: c.x, y: c.y, cols: 9, rows: 3, speed: 520, up: 280, g: 2000, spin: 900, dur: 1500 }); sparkBurst(c.x, c.y, 20, ['#fff', '#ffe27a'], 560); }, 270);
+    }, 360);
+  }
+
+  /* 2) SABRE : la fiche est tranchée en deux et glisse de chaque côté */
+  function effSlice(row, r, W) {
+    const s = ctr(W), w = r.width, h = r.height;
+    const xTop = w * .5 - h * .75 + rr(-w * .1, w * .1), xBot = xTop + h * 1.5, ex = (xBot - xTop) * .18;
+    const P0 = { x: r.left + xTop - ex, y: r.top - h * .18 }, P1 = { x: r.left + xBot + ex, y: r.bottom + h * .18 };
+    fly('⚔️', { x: s.x - 160, y: s.y }, P0, 300, { size: 120, spin: 180, trail: 4, glow: '#8fd8ff' });
+    dT(() => {
+      fly('⚔️', P0, P1, 190, { size: 120, spin: 360, ease: 'lin', trail: 5, glow: '#8fd8ff' });
+      const len = Math.hypot(P1.x - P0.x, P1.y - P0.y), ang = Math.atan2(P1.y - P0.y, P1.x - P0.x) * 180 / Math.PI;
+      const ln = dEl({ left: P0.x + 'px', top: P0.y - 3 + 'px', width: len + 'px', height: '6px', transformOrigin: '0 50%', borderRadius: '6px', zIndex: 2760,
+        background: 'linear-gradient(90deg, rgba(255,255,255,0), #fff 12%, #fff 88%, rgba(255,255,255,0))', boxShadow: '0 0 18px 4px rgba(150,220,255,.95)' });
+      dA(ln, [{ transform: `rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .4 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .72 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }], { duration: 560, fill: 'forwards' }).onfinish = () => ln.remove();
+      for (let i = 0; i <= 10; i++) { const f = i / 10; dT(() => sparkBurst(P0.x + (P1.x - P0.x) * f, P0.y + (P1.y - P0.y) * f, 3, ['#fff', '#9fe0ff'], 300), f * 190); }
+      dT(() => {
+        shakePage(10, 300); screenFlash('rgba(190,230,255,.6)', 200);
+        const L = pieceBox(row, r, [[0, 0], [xTop, 0], [xBot, h], [0, h]]), R = pieceBox(row, r, [[xTop, 0], [w, 0], [w, h], [xBot, h]]);
+        ballistic(L, xTop * .5, h / 2, { vx: -250, vy: -150, g: 2300, spin: -380, dur: 1500, delay: 140, fade: .7 });
+        ballistic(R, (xTop + w) / 2, h / 2, { vx: 300, vy: -90, g: 2300, spin: 430, dur: 1500, delay: 140, fade: .7 });
+        row.style.visibility = 'hidden';
+      }, 190);
+    }, 300);
+  }
+
+  /* 3) FOUDRE : l'éclair frappe, la fiche clignote en négatif puis part en cendres */
+  function effLightning(row, r, W) {
+    const c = ctr(r), x0 = c.x + rr(-180, 180), pts = [[x0, -20]], seg = 11;
+    for (let i = 1; i < seg; i++) { const f = i / seg; pts.push([x0 + (c.x - x0) * f + rr(-46, 46) * (1 - f * .5), -20 + (c.y + 20) * f]); }
+    pts.push([c.x, c.y]);
+    const pl = pts.map(p => p.map(v => v.toFixed(0)).join(',')).join(' ');
+    const bi = 5 + Math.floor(Math.random() * 3), br = pts.slice(bi).map((p, i) => [p[0] + i * rr(14, 30) * (Math.random() < .5 ? -1 : 1), p[1] + i * 10]).map(p => p.map(v => v.toFixed(0)).join(',')).join(' ');
+    const svg = dEl({ inset: '0', zIndex: 2760 }, `<svg width="100%" height="100%" viewBox="0 0 ${innerWidth} ${innerHeight}" preserveAspectRatio="none">
+      <polyline points="${pl}" fill="none" stroke="#7cc4ff" stroke-width="18" stroke-linejoin="round" opacity=".55" style="filter:blur(6px)"/>
+      <polyline points="${br}" fill="none" stroke="#bfe4ff" stroke-width="3" stroke-linejoin="round"/>
+      <polyline points="${pl}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" style="filter:drop-shadow(0 0 10px #8cf)"/></svg>`);
+    dA(svg, [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .15, offset: .22 }, { opacity: 1, offset: .34 }, { opacity: .3, offset: .55 }, { opacity: 1, offset: .66 }, { opacity: 0 }], { duration: 520, fill: 'forwards' }).onfinish = () => svg.remove();
+    screenFlash('rgba(205,232,255,.9)', 240); dT(() => screenFlash('rgba(205,232,255,.6)', 200), 300);
+    flash(c.x, c.y, 380, '#8cf'); ring(c.x, c.y, 280, '#bfe4ff'); shakePage(14, 480);
+    const inv = 'invert(1) hue-rotate(180deg) brightness(1.4)';
+    dA(row, [{ filter: 'none' }, { filter: inv, offset: .12 }, { filter: 'none', offset: .28 }, { filter: inv, offset: .42 }, { filter: 'none', offset: .56 }, { filter: inv + ' contrast(1.4)', offset: .78 }, { filter: inv + ' contrast(1.4)' }], { duration: 560, fill: 'forwards' });
+    dA(row, [{ translate: '0 0' }, { translate: '-5px 2px' }, { translate: '5px -2px' }, { translate: '-4px 1px' }, { translate: '0 0' }], { duration: 380, iterations: 1 });
+    dT(() => {
+      sparkBurst(c.x, c.y, 18, ['#bfe4ff', '#fff'], 420);
+      const w = r.width, h = r.height, cols = 18, rows = 3;
+      tilePolys(w, h, cols, rows).forEach(p => {
+        const box = pieceBox(row, r, p.poly);
+        ballistic(box, p.cx, p.cy, { vx: rr(60, 240), vy: -rr(60, 260), g: -20, spin: rr(-140, 140), dur: 1500, delay: p.cx / w * 560 + rr(0, 110), ash: true, fade: .55 });
+      });
+      row.style.visibility = 'hidden';
+      for (let i = 0; i < 40; i++) {
+        const s = rr(2, 5), e = dEl({ left: r.left + rr(0, w) + 'px', top: r.top + rr(0, h) + 'px', width: s + 'px', height: s + 'px', background: '#aab', borderRadius: '50%' });
+        ballistic(e, 0, 0, { vx: rr(40, 220), vy: -rr(40, 240), g: -10, dur: rr(1200, 1900), delay: rr(0, 650), fade: .3 });
+      }
+    }, 540);
+  }
+
+  /* 4) MÉTÉORE : la fiche est écrasée à plat, calcinée, puis s'efface dans la fumée */
+  function effMeteor(row, r, W) {
+    const c = ctr(r);
+    fly('☄️', { x: c.x + 560, y: c.y - 640 }, c, 520, { size: 180, trail: 7, glow: '#ff7a1a' });
+    dT(() => {
+      screenFlash('rgba(255,207,138,.85)', 340); flash(c.x, c.y, 560, '#ff7a1a', 620); ring(c.x, c.y, 380, '#ffcf4a'); ring(c.x, c.y, 380, '#ff7a1a', 120);
+      shakePage(30, 700); pop('💥', c.x, c.y, 160);
+      for (let i = 0; i < 9; i++) { const e = dEl({ left: c.x - 14 + 'px', top: c.y - 14 + 'px', fontSize: '28px', lineHeight: 1 }, '🪨'), ang = rr(-Math.PI * .95, -Math.PI * .05), sp = rr(300, 760); ballistic(e, 14, 14, { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: 2200, spin: rr(-900, 900), dur: 1300, fade: .6 }); }
+      sparkBurst(c.x, c.y, 26, ['#ffcf4a', '#ff7a1a', '#fff'], 720);
+      row.style.transformOrigin = '50% 100%';
+      const y = rowY(row);
+      dA(row, [{ transform: `translateY(${y}px) scale(1,1)`, filter: 'none' }, { transform: `translateY(${y}px) scale(1.1,.09)`, filter: 'brightness(1.8)', offset: .35 }, { transform: `translateY(${y}px) scale(1.12,.075)`, filter: 'brightness(.5) grayscale(.8) sepia(.6)' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+      scorch(r); smoke(c.x, r.bottom - 20, 9);
+      const lava = dEl({ left: r.left + 'px', top: r.bottom - 14 + 'px', width: r.width + 'px', height: '14px', borderRadius: '8px', background: 'linear-gradient(90deg, rgba(255,60,0,0), #ff6a00, #ffcf4a, #ff6a00, rgba(255,60,0,0))', filter: 'blur(3px)', zIndex: 2650 });
+      dA(lava, [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: .6, offset: .5 }, { opacity: .95, offset: .7 }, { opacity: 0 }], { duration: 1500, fill: 'forwards' }).onfinish = () => lava.remove();
+      dT(() => dA(row, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }), 1200);
+    }, 520);
+  }
+
+  /* 5) BOMBE : la bombe tombe, la mèche brûle, puis tout explose */
+  function effBomb(row, r, W) {
+    const c = ctr(r), s = ctr(W), tgt = { x: c.x, y: c.y - 8 };
+    const bomb = fly('💣', { x: s.x, y: s.y }, tgt, 620, { size: 96, spin: 540, arc: 240, ease: 'lin', keep: true });
+    dT(() => {
+      const fuse = dEl({ left: tgt.x + 24 + 'px', top: tgt.y - 48 + 'px', fontSize: '38px', lineHeight: 1, margin: '-19px 0 0 -19px', zIndex: 2760 }, '✨');
+      dA(fuse, [{ scale: '.6', opacity: 1 }, { scale: '1.4', opacity: .6 }], { duration: 110, iterations: 6, direction: 'alternate' });
+      dA(bomb, [{ scale: '1', filter: 'none' }, { scale: '1.22', filter: 'brightness(2.4) saturate(2)' }, { scale: '1', filter: 'none' }], { duration: 210, iterations: 3 });
+      dT(() => {
+        bomb.remove(); fuse.remove();
+        screenFlash('#fff', 300); flash(c.x, c.y, 520, '#ff9a1f', 700); ring(c.x, c.y, 420, '#ffcf4a'); ring(c.x, c.y, 420, '#ff5a14', 140);
+        shakePage(28, 650); pop('💥', c.x, c.y, 200); smoke(c.x, c.y, 8);
+        sparkBurst(c.x, c.y, 30, ['#ffcf4a', '#ff7a1a', '#fff'], 820);
+        shatter(row, { x: c.x, y: c.y, cols: 10, rows: 3, speed: 880, up: 420, g: 2200, spin: 1400, dur: 1700, burn: true });
+        scorch(r);
+      }, 650);
+    }, 620);
+  }
+  const EFFECTS = [effPunch, effSlice, effLightning, effMeteor, effBomb];
+
+  /* ---------- Séquence ---------- */
+  function startDemolition() {
+    if (!cur || teams.length < 2) { toast('Il faut au moins 2 équipes pour une démolition'); return; }
+    cancelDemo();
+    closeGallery(); closeSpot(); hideOverlay(true);
+    // on termine proprement ce qui était en cours dans le classement
+    clearTimers(); place(false); updateStrip(false);
+    const order = computeOrder(), win = order[0], victims = order.slice(1);
+    DM.win = win; DM.on = true;
+    teams.forEach(t => { t.el.dataset.dmCls = t.el.className.replace(/\b(fallen|crown-wait|usurp|hit|dm-winner|dm-charge)\b/g, '').replace(/\s+/g, ' ').trim(); });
+    document.documentElement.classList.add('dm-lock');
+    if (innerWidth < 981) { const br0 = board.getBoundingClientRect(); window.scrollBy(0, br0.top + br0.height / 2 - innerHeight / 2); }
+    addFeed({ c: '#ff7a1a', html: `💥 <b>Démolition !</b> ${esc(win.name)} détruit tout le monde` });
+    win.el.classList.add('dm-winner', 'dm-charge'); win.el.style.zIndex = '30';
+    const W0 = win.el.getBoundingClientRect();
+    for (let i = 0; i < 38; i++) {
+      const s = rr(3, 7), e = dEl({ left: W0.left + rr(0, W0.width) + 'px', top: W0.bottom - 6 + 'px', width: s + 'px', height: s + 'px', borderRadius: '50%', background: '#ffd34d', boxShadow: '0 0 10px 2px #ff9a1f' });
+      ballistic(e, 0, 0, { vx: rr(-40, 40), vy: -rr(140, 360), g: -40, dur: rr(900, 1500), delay: rr(0, 1200), fade: .3 });
+    }
+    dT(() => banner('Démolition !', esc(win.name) + ' va tout détruire', 1500), 500);
+    dT(() => win.el.classList.remove('dm-charge'), 1500);
+    victims.forEach((t, k) => dT(() => {
+      const r = t.el.getBoundingClientRect(), W = win.el.getBoundingClientRect();
+      reticle(r); winKick();
+      dT(() => EFFECTS[k % EFFECTS.length](t.el, r, W), 450);
+    }, 1800 + k * 2300));
+    dT(finale, 1800 + victims.length * 2300 + 800);
+  }
+
+  function finale() {
+    const w = DM.win.el, wr = w.getBoundingClientRect(), bc = ctr(board.getBoundingClientRect()), wc = ctr(wr), y0 = rowY(w), dy = (bc.y - wc.y) / (uiScale || 1);
+    w.classList.remove('dm-winner', 'dm-charge'); w.classList.add('done');
+    const sc = Math.max(1, Math.min(1.07, 1 + 1.8 * Math.max(0, wr.left - 4) / wr.width)).toFixed(4); // ne déborde pas de l'écran en mode télé
+    dA(w, [{ transform: `translateY(${y0}px) scale(1)` }, { transform: `translateY(${y0 + dy}px) scale(${sc})` }], { duration: 1000, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'forwards' });
+    dT(() => {
+      banner('👑 ' + esc(DM.win.name), 'règne sur les ruines', 2400, '16%');
+      confetti(170); cannon('left', 80); cannon('right', 80);
+      for (let i = 0; i < 5; i++) dT(() => firework(rr(.15, .85) * innerWidth, rr(.12, .5) * innerHeight), i * 260);
+    }, 650);
+    dT(() => {
+      const fr = w.getBoundingClientRect();
+      const wrap = document.createElement('div'); wrap.className = 'dm dm-btns';
+      wrap.style.left = fr.left + fr.width / 2 + 'px'; wrap.style.top = fr.bottom + 22 + 'px';
+      wrap.innerHTML = '<button type="button" class="dm-replay">↺ Rejouer la démolition</button><button type="button" class="dm-replay dm-alt">Rétablir le classement</button>';
+      wrap.children[0].addEventListener('click', startDemolition);
+      wrap.children[1].addEventListener('click', restoreAll);
+      document.body.appendChild(wrap);
+      dA(wrap, [{ scale: '0', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,1.5,.4,1)', fill: 'forwards' });
+      document.documentElement.classList.remove('dm-lock');
+    }, 2500);
+  }
+
+  /* rétablit le classement, puis applique le dernier état reçu pendant la démolition */
+  function restoreAll() {
+    const was = DM.on, pend = DM.pending; DM.pending = null;
+    cancelDemo();
+    if (was) { place(false); updateStrip(false); if (pend) applyState(pend); }
+  }
+  $('dmBtn').addEventListener('click', startDemolition);
+  addEventListener('keydown', e => {
+    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+    if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey && !$('gate').classList.contains('show')) startDemolition();
+    else if (e.key === 'Escape' && DM.on) restoreAll();
+  });
+  DMAPI.on = () => DM.on;
+  DMAPI.cancel = () => { DM.pending = null; cancelDemo(); };
+  DMAPI.defer = next => { if (!DM.on) return false; DM.pending = next; return true; };
+  })();
+
   (async function init() {
     fit(); setLive('off');
     const fromHash = location.hash.replace('#', '').toUpperCase();
