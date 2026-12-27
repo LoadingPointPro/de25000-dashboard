@@ -498,6 +498,119 @@
   .dm-btns .dm-replay { position: static; transform: none; }
   .dm-replay.dm-alt { background: var(--surface-2); color: var(--text); box-shadow: 0 8px 24px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.25); }
   .dm-btn { background: linear-gradient(90deg, rgba(255,92,108,.22), rgba(255,138,31,.22)); }
+  /* ===== Récap en course : la partie rejouée comme une course ===== */
+  html.rc-lock { overflow: hidden; }
+  .rc { position: fixed; inset: 0; z-index: 2400; display: flex; flex-direction: column; color: var(--text); font-family: inherit;
+    background: radial-gradient(1200px 700px at 15% -10%, rgba(79,140,255,.22), transparent 60%), radial-gradient(900px 600px at 100% 110%, rgba(178,107,255,.2), transparent 60%), #070b1c; }
+  .rc[hidden] { display: none; }
+  .rc-top { display: flex; align-items: center; gap: 18px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: rgba(10,15,36,.7); flex: none; }
+  .rc-title { font-family: var(--display); font-weight: 800; font-size: clamp(1.1rem, 2.2vw, 1.8rem); letter-spacing: .06em; text-transform: uppercase; }
+  .rc-title small { display: block; font-size: .62rem; letter-spacing: .2em; color: var(--gold); font-weight: 600; }
+  .rc-round { margin-left: auto; display: flex; align-items: baseline; gap: 8px; font-family: var(--display); }
+  .rc-round span { font-size: .7rem; letter-spacing: .2em; color: #9fb0e0; }
+  .rc-round b { font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1; color: var(--gold); min-width: 1.4ch; text-align: right; text-shadow: 0 0 22px rgba(255,207,74,.55); }
+  .rc-round i { font-style: normal; font-size: 1rem; color: #9fb0e0; }
+  .rc-ctl { display: flex; gap: 8px; align-items: center; }
+  .rc-ctl button { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 13px; font-size: .9rem; cursor: pointer; font-family: inherit; }
+  .rc-ctl button:hover { border-color: var(--gold); }
+  .rc-ctl button.on { background: linear-gradient(90deg, #ffcf4a, #ff8a1f); color: #2a1c00; border-color: transparent; font-weight: 700; }
+  .rc-main { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 14px 22px 8px; }
+  .rc-trackwrap { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; }
+  .rc-lanes { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .lane { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 12px; position: relative; border-radius: 14px; transition: background .5s, box-shadow .5s; }
+  .lane.lead { background: linear-gradient(90deg, rgba(255,207,74,.14), rgba(255,207,74,0) 70%); box-shadow: inset 0 0 0 1px rgba(255,207,74,.35); }
+  .lane-name { width: clamp(120px, 15vw, 210px); flex: none; display: flex; flex-direction: column; justify-content: center; padding-left: 10px; min-width: 0; }
+  .lane-name b { font-family: var(--display); font-weight: 700; font-size: clamp(.95rem, 1.7vw, 1.55rem); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
+  .lane-name b::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); flex: none; }
+  .lane-name small { font-size: clamp(.7rem, 1.1vw, .95rem); color: #9fb0e0; font-variant-numeric: tabular-nums; margin-left: 19px; }
+  .lane-track { flex: 1; position: relative; min-width: 0; border-radius: 12px; overflow: visible;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); border: 1px solid var(--line); }
+  .lane-road { position: absolute; left: 0; right: 0; top: 50%; height: 0; border-top: 2px dashed rgba(255,255,255,.12); }
+  .lane-tick { position: absolute; top: 8%; bottom: 8%; width: 0; border-left: 1px dashed rgba(255,255,255,.1); }
+  .lane-tick em { position: absolute; top: -2px; left: 4px; font-style: normal; font-size: .62rem; color: rgba(159,176,224,.6); }
+  .lane-finish { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; border-radius: 0 12px 12px 0;
+    background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 13px 13px; opacity: .88; }
+  .lane-run { position: absolute; left: 0; right: 60px; top: 0; bottom: 0; }
+  .car { position: absolute; top: 50%; left: calc(var(--p, 0) * 1%); width: 60px; height: min(70%, 52px); margin-top: calc(min(70%, 52px) / -2);
+    transition: left var(--dur, 1.4s) cubic-bezier(.25,.85,.25,1); z-index: 3; }
+  .car-body { position: absolute; inset: 0; border-radius: 14px 22px 22px 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+    background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 18px color-mix(in srgb, var(--c) 60%, transparent); border: 2px solid rgba(255,255,255,.55); }
+  .car-body::after { content: ""; position: absolute; left: 6px; right: 14px; top: 4px; height: 30%; border-radius: 8px; background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0)); }
+  .car-pos { position: absolute; right: -10px; top: -12px; min-width: 26px; height: 26px; border-radius: 13px; background: #101830; border: 2px solid #fff; color: #fff; font-family: var(--display); font-weight: 800; font-size: .9rem; display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .car-pos.pop { animation: rcPop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes rcPop { 0% { transform: scale(.4); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+  .car-crown { position: absolute; left: 50%; top: -30px; font-size: 1.5rem; transform: translateX(-50%) scale(0); transition: transform .4s cubic-bezier(.2,1.6,.4,1); filter: drop-shadow(0 0 8px #ffcf4a); z-index: 5; }
+  .car.lead .car-crown { transform: translateX(-50%) scale(1); }
+  .car.lead .car-body { border-color: #ffe27a; box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 26px #ffcf4a; }
+  .car-flame { position: absolute; left: -26px; top: 50%; margin-top: -15px; font-size: 1.7rem; display: none; transform: scaleX(-1); animation: rcFlame .25s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px #ff7a1a); }
+  .car.hot .car-flame { display: block; }
+  @keyframes rcFlame { from { transform: scaleX(-1) scale(.85) rotate(-6deg); } to { transform: scaleX(-1) scale(1.2) rotate(6deg); } }
+  .car.done .car-body { background: linear-gradient(135deg, #ffe27a, #ff9a1f); }
+  .car.boost .car-body { animation: rcBoost .9s ease-out; }
+  @keyframes rcBoost { 0% { transform: scale(1); } 25% { transform: scale(1.3, 1.15); filter: brightness(1.7); } 100% { transform: scale(1); } }
+  .car.hit .car-body { animation: rcHit .7s ease-out; }
+  @keyframes rcHit { 0%,100% { transform: translateX(0) rotate(0); } 15% { transform: translateX(-7px) rotate(-8deg); } 35% { transform: translateX(6px) rotate(7deg); filter: brightness(.7); } 60% { transform: translateX(-3px) rotate(-3deg); } }
+  .car.moving .car-body .dice { animation: rcRoll var(--dur, 1.4s) ease-in-out; }
+  @keyframes rcRoll { to { transform: rotate(720deg); } }
+  .rc-streak { position: absolute; top: 28%; bottom: 28%; border-radius: 30px; pointer-events: none; z-index: 1; }
+  .rc-delta { position: absolute; top: -4px; left: 66px; font-family: var(--display); font-weight: 800; font-size: .95rem; color: #fff; text-shadow: 0 0 8px var(--c), 0 2px 4px #000; white-space: nowrap; pointer-events: none; z-index: 6; }
+  .rc-calls { height: 46px; flex: none; display: flex; flex-direction: row; gap: 10px; align-items: center; justify-content: flex-start; margin-bottom: 8px; overflow: hidden; pointer-events: none; }
+  .rc-ban { position: absolute; left: 0; right: 0; top: 46%; text-align: center; z-index: 25; pointer-events: none; }
+  .rc-ban .t { display: inline-block; font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 5.2vw, 4.6rem); line-height: 1; text-transform: uppercase; letter-spacing: .05em; color: #fff; padding: 10px 28px; border-radius: 18px;
+    background: rgba(8,12,30,.78); border: 2px solid var(--gold); box-shadow: 0 0 60px rgba(255,207,74,.55); text-shadow: 0 0 24px rgba(255,207,74,.8); }
+  .rc-ban .s { margin-top: 8px; font-family: var(--display); font-weight: 700; font-size: clamp(1rem, 2.2vw, 1.7rem); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 14px #000; }
+  .rc-call { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 999px; background: rgba(10,15,36,.92); border: 2px solid var(--c); box-shadow: 0 0 22px color-mix(in srgb, var(--c) 55%, transparent), 0 8px 22px rgba(0,0,0,.5);
+    font-family: var(--display); font-weight: 700; font-size: clamp(.9rem, 1.5vw, 1.35rem); text-transform: uppercase; letter-spacing: .03em; }
+  .rc-call b { color: var(--c); filter: brightness(1.35); }
+  .rc-call i { font-style: normal; color: #9fb0e0; font-weight: 600; text-transform: none; }
+  .rc-side { width: clamp(230px, 22vw, 320px); flex: none; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .rc-side h4 { margin: 0; font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+  .rc-rank { list-style: none; margin: 0; padding: 0; position: relative; height: calc(6 * 48px); flex: none; }
+  .rc-rank li { position: absolute; left: 0; right: 0; top: 0; height: 42px; display: flex; align-items: center; gap: 9px; padding: 0 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);
+    transition: transform .9s cubic-bezier(.3,1.2,.3,1), background .4s; }
+  .rc-rank li.first { background: linear-gradient(90deg, rgba(255,207,74,.25), var(--surface-2)); border-color: rgba(255,207,74,.55); }
+  .rc-rank .n { font-family: var(--display); font-weight: 800; width: 1.3em; color: #9fb0e0; }
+  .rc-rank li.first .n { color: var(--gold); }
+  .rc-rank .d { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 8px var(--c); }
+  .rc-rank .nm { flex: 1; min-width: 0; font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc-rank .rm { font-variant-numeric: tabular-nums; font-family: var(--display); font-weight: 700; font-size: .95rem; }
+  .rc-rank .tr { width: 2.6em; text-align: right; font-size: .78rem; font-weight: 700; }
+  .tr.up { color: #3ecf8e; } .tr.dn { color: #ff5c7a; } .tr.eq { color: #6b7aa8; }
+  .rc-log { list-style: none; margin: 0; padding: 0; overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rc-log li { font-size: .82rem; line-height: 1.3; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,.04); border-left: 3px solid var(--c, #4f8cff); animation: rcLogIn .5s ease-out; }
+  .rc-log li small { color: #9fb0e0; margin-right: 6px; font-weight: 700; }
+  @keyframes rcLogIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  .rc-bottom { flex: none; padding: 6px 22px 16px; display: flex; align-items: center; gap: 14px; }
+  .rc-scrub { flex: 1; position: relative; height: 34px; display: flex; align-items: center; }
+  .rc-scrub input { width: 100%; accent-color: #ffcf4a; position: relative; z-index: 2; background: transparent; }
+  .rc-marks { position: absolute; left: 8px; right: 8px; top: 3px; height: 8px; pointer-events: none; }
+  .rc-marks i { position: absolute; top: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #ffcf4a; box-shadow: 0 0 8px #ffcf4a; }
+  .rc-marks-l { font-size: .68rem; color: #9fb0e0; white-space: nowrap; }
+  .rc-start { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 30; pointer-events: none; }
+  .rc-start.show { display: flex; }
+  .rc-start b { font-family: var(--display); font-weight: 800; font-size: clamp(6rem, 22vw, 18rem); color: #fff; -webkit-text-stroke: 4px #1a0d00; paint-order: stroke fill; text-shadow: 0 0 60px #ff7a1a, 0 10px 0 #c1121f; }
+  .rc-end { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5,8,22,.82); backdrop-filter: blur(6px); }
+  .rc-end[hidden] { display: none; }
+  .rc-card { width: min(980px, 100%); max-height: 100%; overflow: auto; border-radius: 26px; padding: clamp(16px, 3vw, 30px); background: linear-gradient(160deg, #141c42, #0c1230); border: 1px solid rgba(255,207,74,.5); box-shadow: 0 0 80px rgba(255,207,74,.25); text-align: center; }
+  .rc-card h2 { margin: 0 0 2px; font-family: var(--display); font-weight: 800; font-size: clamp(1.4rem, 3.4vw, 2.6rem); letter-spacing: .05em; text-transform: uppercase; color: var(--gold); text-shadow: 0 0 26px rgba(255,207,74,.5); }
+  .rc-card p { margin: 0 0 16px; color: #9fb0e0; }
+  .rc-pod { display: flex; align-items: flex-end; justify-content: center; gap: 12px; height: clamp(150px, 26vh, 240px); margin-bottom: 18px; }
+  .rc-pod > div { height: 100%; flex: 1; max-width: 220px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .rc-pod .who { font-family: var(--display); font-weight: 700; font-size: clamp(.9rem, 1.8vw, 1.3rem); margin-bottom: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .rc-pod .who span { font-size: 1.9rem; }
+  .rc-pod .blk { width: 100%; border-radius: 12px 12px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-family: var(--display); font-weight: 800; font-size: 2rem; color: rgba(0,0,0,.65);
+    transform-origin: bottom; animation: rcRise .9s cubic-bezier(.2,1.2,.3,1) both; }
+  @keyframes rcRise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .rc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .rc-stat { padding: 12px 10px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line); animation: rcLogIn .6s ease-out both; }
+  .rc-stat .v { font-family: var(--display); font-weight: 800; font-size: clamp(1.4rem, 3vw, 2.3rem); color: var(--gold); line-height: 1.1; }
+  .rc-stat .l { font-size: .74rem; color: #9fb0e0; text-transform: uppercase; letter-spacing: .08em; margin-top: 4px; }
+  .rc-stat .s { font-size: .82rem; margin-top: 3px; }
+  .rc-card .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .rc-card .btns button { border: 0; border-radius: 999px; padding: 13px 24px; font-family: var(--display); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 1rem; cursor: pointer; color: #2a1c00; background: linear-gradient(90deg, #ffcf4a, #ff8a1f); }
+  .rc-card .btns button.alt { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+  @media (max-width: 900px) { .rc-side { display: none; } .rc-top { flex-wrap: wrap; gap: 8px 14px; } .lane-name { width: 96px; } }
+  @media (prefers-reduced-motion: reduce) { .car, .rc-rank li { transition-duration: .01s; } }
 </style>
 </head>
 <body>
@@ -514,6 +627,7 @@
       </div>
     </div>
     <div class="top-right">
+      <button class="hof-btn dm-btn" id="rcBtn" type="button" title="Rejouer la partie comme une course (touche R)" style="border-color:rgba(79,140,255,.55);color:#9cc0ff">🏁 Récap en course</button>
       <button class="hof-btn dm-btn" id="dmBtn" type="button" title="La fiche en tête démolit toutes les autres (touche D)" style="border-color:rgba(255,138,31,.55);color:#ffb066">💥 Démolition</button>
       <button class="hof-btn" id="hofBtn" type="button" title="Voir tous les YUM (touche H)">🏅 Hall of Fame</button>
       <button class="code-pill" id="codeBtn" type="button" title="Changer de partie"><small>Code</small><b id="codeVal">····</b></button>
@@ -585,6 +699,31 @@
     <button class="cancel" id="gateCancel" type="button" style="display:none">Annuler</button>
     <div class="app-mock">Le code s'affiche dans l'app 25000, en haut de la partie, sous « Code de la partie ».</div>
   </form>
+</div>
+
+<div id="race" class="rc" hidden role="dialog" aria-label="Récap de la course">
+  <div class="rc-top">
+    <div class="rc-title">🏁 Récap de la course<small>Partie 7KQ2 · rejouée tour par tour</small></div>
+    <div class="rc-round"><span>TOUR</span><b id="rcRound">0</b><i>/ <span id="rcMax">0</span></i></div>
+    <div class="rc-ctl">
+      <button id="rcPlay" type="button" class="on">⏸ Pause</button>
+      <button id="rcRestart" type="button">↺ Rejouer</button>
+      <button class="rcSp" data-s="1" type="button">×1</button><button class="rcSp" data-s="2" type="button">×2</button><button class="rcSp" data-s="4" type="button">×4</button>
+      <button id="rcClose" type="button">✕ Fermer</button>
+    </div>
+  </div>
+  <div class="rc-main">
+    <div class="rc-trackwrap"><div class="rc-calls" id="rcCalls"></div><div class="rc-lanes" id="rcLanes"></div><div class="rc-start" id="rcStart"><b id="rcStartN">3</b></div></div>
+    <aside class="rc-side">
+      <h4>Classement en direct</h4><ul class="rc-rank" id="rcRank"></ul>
+      <h4>Fil de course</h4><ul class="rc-log" id="rcLog"></ul>
+    </aside>
+  </div>
+  <div class="rc-bottom">
+    <div class="rc-scrub"><div class="rc-marks" id="rcMarks"></div><input id="rcScrub" type="range" min="0" max="1" step="1" value="0" aria-label="Aller à un tour"></div>
+    <span class="rc-marks-l">● changement de leader</span>
+  </div>
+  <div class="rc-end" id="rcEnd" hidden><div class="rc-card" id="rcCard"></div></div>
 </div>
 
 <script>
@@ -1578,6 +1717,7 @@
   /* ---------- Séquence ---------- */
   function startDemolition() {
     if (!cur || teams.length < 2) { toast('Il faut au moins 2 équipes pour une démolition'); return; }
+    if (RC.open) return;
     cancelDemo();
     closeGallery(); closeSpot(); hideOverlay(true);
     // on termine proprement ce qui était en cours dans le classement
@@ -1636,12 +1776,258 @@
   $('dmBtn').addEventListener('click', startDemolition);
   addEventListener('keydown', e => {
     if (e.target && /input|textarea/i.test(e.target.tagName)) return;
-    if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey && !$('gate').classList.contains('show')) startDemolition();
+    if ((e.key === 'd' || e.key === 'D') && !RC.open && !e.ctrlKey && !e.metaKey && !e.altKey && !$('gate').classList.contains('show')) startDemolition();
     else if (e.key === 'Escape' && DM.on) restoreAll();
   });
-  DMAPI.on = () => DM.on;
-  DMAPI.cancel = () => { DM.pending = null; cancelDemo(); };
-  DMAPI.defer = next => { if (!DM.on) return false; DM.pending = next; return true; };
+  DMAPI.on = () => DM.on || RC.open;
+  DMAPI.cancel = () => { DM.pending = null; cancelDemo(); rcClose(true); };
+  DMAPI.defer = next => { if (!DM.on && !RC.open) return false; DM.pending = next; return true; };
+  /* ---------- Récap en course : la partie rejouée comme une course, tour par tour ---------- */
+  let RC_HIST = [], RC_N = 0, RC_RK = [], RC_EV = [], RC_STATS = null, RCT = [];
+  const RC = { open: false, r: 0, playing: false, speed: 1, timers: [], loop: null, finished: false, winner: -1 };
+  const rcT = (fn, ms) => { const id = setTimeout(fn, ms); RC.timers.push(id); return id; };
+  const rcD = ms => ms / RC.speed;
+  const rcRankOf = rem => { const o = rem.map((v, i) => i).sort((a, b) => rem[a] - rem[b] || a - b), rk = []; o.forEach((i, p) => { rk[i] = p + 1; }); return rk; };
+  const rcPct = v => START > 0 ? Math.max(0, Math.min(100, (START - v) / START * 100)) : 0;
+
+  /* construit la course à partir de l'historique que l'app envoie (h = score restant après chacun des tours de chaque équipe) */
+  function rcPrepare() {
+    if (!cur || !cur.teams || cur.teams.length < 2) return 'Il faut au moins 2 équipes pour un récap';
+    if (cur.teams.some(t => !Array.isArray(t.h))) return 'Recharge l\'app 25000 (Ctrl+Maj+R) : le récap a besoin de la nouvelle version';
+    const tr = cur.teams.map(t => t.h), N = Math.max(...tr.map(h => h.length));
+    if (N < 2) return 'Joue au moins 2 tours pour voir le récap';
+    RCT = cur.teams.map((t, i) => ({ name: t.n, c: PALETTE[i % PALETTE.length] }));
+    RC_N = N; RC_HIST = [];
+    for (let r = 0; r <= N; r++) RC_HIST.push(tr.map(h => r === 0 || !h.length ? START : h[Math.min(r, h.length) - 1]));
+    RC_RK = RC_HIST.map(rcRankOf);
+    RC_EV = RC_HIST.map((rem, r) => {
+      const ev = { over: [], lead: null, fire: [], jumps: rem.map((v, i) => r ? Math.max(0, RC_HIST[r - 1][i] - v) : 0) };
+      if (r >= 2) {
+        const a = RC_RK[r - 1], b = RC_RK[r];
+        for (let i = 0; i < rem.length; i++) for (let j = 0; j < rem.length; j++) if (i !== j && a[i] > a[j] && b[i] < b[j]) ev.over.push([i, j]);
+        if (b.indexOf(1) !== a.indexOf(1)) ev.lead = b.indexOf(1);
+      }
+      if (r >= 1) rem.forEach((v, i) => { if (v <= RED && RC_HIST[r - 1][i] > RED) ev.fire.push(i); });
+      return ev;
+    });
+    const n = RCT.length, st = { over: 0, lead: 0, jump: { v: 0 }, climb: { v: 0 }, led: Array(n).fill(0) };
+    for (let r = 1; r <= RC_N; r++) {
+      st.over += RC_EV[r].over.length; if (RC_EV[r].lead != null) st.lead++;
+      st.led[RC_RK[r].indexOf(1)]++;
+      RC_EV[r].jumps.forEach((j, i) => { if (j > st.jump.v) st.jump = { v: j, i, r }; });
+      if (r >= 2) for (let i = 0; i < n; i++) { const g = RC_RK[r - 1][i] - RC_RK[r][i]; if (g > st.climb.v) st.climb = { v: g, i, r, from: RC_RK[r - 1][i], to: RC_RK[r][i] }; }
+    }
+    RC_STATS = st;
+    RC.finished = cur.status !== 'live';
+    RC.winner = RC.finished && cur.winner >= 0 ? cur.winner : RC_RK[RC_N].indexOf(1);
+    return '';
+  }
+
+  function rcBuild() {
+    const lanes = $('rcLanes'), rank = $('rcRank'), marks = $('rcMarks');
+    lanes.innerHTML = ''; rank.innerHTML = ''; marks.innerHTML = '';
+    rank.style.height = (RCT.length * 48) + 'px';
+    document.querySelector('.rc-title small').textContent = 'Partie ' + (code || '') + ' · rejouée tour par tour';
+    RCT.forEach((p, i) => {
+      const L = document.createElement('div'); L.className = 'lane'; L.style.setProperty('--c', p.c);
+      L.innerHTML = `<div class="lane-name"><b></b><small></small></div>
+        <div class="lane-track"><div class="lane-road"></div>
+          <div class="lane-run">
+            <i class="lane-tick" style="left:25%"><em>25 %</em></i><i class="lane-tick" style="left:50%"><em>50 %</em></i><i class="lane-tick" style="left:75%"><em>75 %</em></i>
+            <div class="car" style="--p:0"><span class="car-crown">👑</span><span class="car-flame">🔥</span><div class="car-body"><span class="dice">🎲</span></div><span class="car-pos">1</span></div>
+          </div><div class="lane-finish"></div></div>`;
+      L.querySelector('b').textContent = p.name;
+      lanes.appendChild(L);
+      const li = document.createElement('li'); li.style.setProperty('--c', p.c);
+      li.innerHTML = '<span class="n"></span><span class="d"></span><span class="nm"></span><span class="rm"></span><span class="tr"></span>';
+      li.querySelector('.nm').textContent = p.name;
+      rank.appendChild(li);
+    });
+    for (let r = 1; r <= RC_N; r++) if (RC_EV[r].lead != null) { const m = document.createElement('i'); m.style.left = (r / RC_N * 100) + '%'; m.title = 'Tour ' + r + ' : ' + RCT[RC_EV[r].lead].name + ' prend la tête'; marks.appendChild(m); }
+    $('rcMax').textContent = RC_N; $('rcScrub').max = RC_N;
+  }
+
+  function rcLog(r, html, c) {
+    const ul = $('rcLog'), li = document.createElement('li'); if (c) li.style.setProperty('--c', c);
+    li.innerHTML = `<small>T${r}</small>${html}`; ul.prepend(li);
+    while (ul.children.length > 9) ul.lastChild.remove();
+  }
+  function rcCall(i, html) {
+    const box = $('rcCalls'), e = document.createElement('div'); e.className = 'rc-call'; e.style.setProperty('--c', RCT[i].c); e.innerHTML = html;
+    box.appendChild(e); while (box.children.length > 2) box.firstChild.remove();
+    e.animate([{ opacity: 0, transform: 'translateY(-26px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1.5,.4,1)' });
+    rcT(() => { const a = e.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], { duration: 400, fill: 'forwards' }); a.onfinish = () => e.remove(); }, rcD(2600));
+  }
+  function rcBan(text, sub, ms) {
+    document.querySelectorAll('.rc-ban').forEach(e => e.remove());
+    const e = document.createElement('div'); e.className = 'rc-ban'; e.innerHTML = `<div class="t">${text}</div>${sub ? `<div class="s">${sub}</div>` : ''}`;
+    document.querySelector('.rc-trackwrap').appendChild(e);
+    e.animate([{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'scale(1)', offset: .16 }, { opacity: 1, transform: 'scale(1)', offset: .8 }, { opacity: 0, transform: 'scale(.95)' }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  function rcStreak(L, i, oldP, newP) {
+    if (newP - oldP < .3) return;
+    const run = L.querySelector('.lane-run'), s = document.createElement('div'); s.className = 'rc-streak';
+    s.style.cssText = `left:calc(${oldP}% + 30px);width:${newP - oldP}%;transform-origin:0 50%;background:linear-gradient(90deg, transparent, ${RCT[i].c})`;
+    run.appendChild(s);
+    s.animate([{ transform: 'scaleX(0)', opacity: .9 }, { transform: 'scaleX(1)', opacity: .85, offset: .45 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: rcD(2100) + 300, easing: 'ease-out' }).onfinish = () => s.remove();
+  }
+  function rcDelta(L, i, newP, pts) {
+    if (pts <= 0) return;
+    const run = L.querySelector('.lane-run'), d = document.createElement('div'); d.className = 'rc-delta'; d.style.setProperty('--c', RCT[i].c);
+    d.style.left = `calc(${newP}% - 6px)`; d.textContent = '− ' + fmt(pts); run.appendChild(d);
+    d.animate([{ opacity: 0, transform: 'translateY(8px) scale(.7)' }, { opacity: 1, transform: 'translateY(-8px) scale(1.1)', offset: .25 }, { opacity: 0, transform: 'translateY(-26px)' }], { duration: rcD(2300) + 300, delay: rcD(500), fill: 'both', easing: 'ease-out' }).onfinish = () => d.remove();
+  }
+
+  /* se place sur le tour r. anim = vrai pour un pas de lecture (animations, bulles, effets), faux pour un saut instantané */
+  function rcGo(r, anim) {
+    const prev = RC.r; RC.r = r;
+    $('race').style.setProperty('--dur', anim ? (1.5 / RC.speed) + 's' : '0s');
+    const rem = RC_HIST[r], rk = RC_RK[r], pk = RC_RK[anim ? prev : Math.max(0, r - 1)], ev = RC_EV[r];
+    const lanes = [...$('rcLanes').children], lis = [...$('rcRank').children];
+    RCT.forEach((p, i) => {
+      const L = lanes[i], car = L.querySelector('.car'), pos = car.querySelector('.car-pos');
+      const oldP = parseFloat(car.style.getPropertyValue('--p')) || 0, newP = rcPct(rem[i]);
+      car.style.setProperty('--p', newP.toFixed(2));
+      L.querySelector('small').textContent = rem[i] ? fmt(rem[i]) + ' restants' : '🏁 ARRIVÉE !';
+      if (+pos.textContent !== rk[i]) { pos.textContent = rk[i]; if (anim) retrigger(pos, 'pop'); }
+      const lead = r > 0 && rk[i] === 1;
+      L.classList.toggle('lead', lead); car.classList.toggle('lead', lead);
+      car.classList.toggle('hot', rem[i] > 0 && rem[i] <= RED); car.classList.toggle('done', rem[i] === 0);
+      car.classList.remove('moving', 'boost', 'hit');
+      const li = lis[i]; li.style.transform = `translateY(${(rk[i] - 1) * 48}px)`; li.classList.toggle('first', rk[i] === 1 && r > 0);
+      li.querySelector('.n').textContent = rk[i]; li.querySelector('.rm').textContent = fmt(rem[i]);
+      const tr = li.querySelector('.tr'), g = pk[i] - rk[i];
+      tr.className = 'tr ' + (r === 0 || g === 0 ? 'eq' : g > 0 ? 'up' : 'dn'); tr.textContent = r === 0 || g === 0 ? '–' : (g > 0 ? '▲' : '▼') + Math.abs(g);
+      if (anim && newP > oldP) { void car.offsetWidth; car.classList.add('moving'); rcStreak(L, i, oldP, newP); rcDelta(L, i, newP, ev.jumps[i]); }
+    });
+    $('rcRound').textContent = r; $('rcScrub').value = r;
+    if (!anim) { $('rcCalls').innerHTML = ''; return; }
+    // ---- événements du tour ----
+    const by = {}; ev.over.forEach(([a, b]) => { (by[a] = by[a] || []).push(b); });
+    Object.keys(by).forEach((a, k) => {
+      a = +a; const victims = by[a];
+      rcT(() => {
+        const names = victims.map(b => RCT[b].name), txt = names.length > 1 ? names.slice(0, -1).join(', ') + ' et ' + names[names.length - 1] : names[0];
+        if (k < 2) rcCall(a, `🏎️ <b>${esc(RCT[a].name)}</b> dépasse <i>${names.length > 2 ? names.length + ' équipes' : esc(txt)}</i>`);
+        rcLog(r, `🏎️ <b>${esc(RCT[a].name)}</b> dépasse ${esc(txt)}`, RCT[a].c);
+        const ca = $('rcLanes').children[a].querySelector('.car'); void ca.offsetWidth; ca.classList.add('boost');
+        victims.forEach(b => { const cb = $('rcLanes').children[b].querySelector('.car'); void cb.offsetWidth; cb.classList.add('hit'); });
+      }, rcD(700 + k * 480));
+    });
+    if (r === 1) { const w = rk.indexOf(1); rcT(() => { rcLog(r, `🚦 <b>C'est parti !</b> ${esc(RCT[w].name)} sort en tête`, RCT[w].c); }, rcD(600)); }
+    ev.fire.forEach((i, k) => rcT(() => { rcCall(i, `🔥 <b>${esc(RCT[i].name)}</b> est en feu !`); rcLog(r, `🔥 <b>${esc(RCT[i].name)}</b> entre dans la zone de feu`, '#ff7a1a'); }, rcD(1300 + k * 300)));
+    const big = ev.jumps.reduce((m, j, i) => j > m.j ? { j, i } : m, { j: 0, i: 0 });
+    if (r > 1 && big.j >= 3800) rcT(() => rcLog(r, `💥 Gros coup de <b>${esc(RCT[big.i].name)}</b> : − ${fmt(big.j)}`, RCT[big.i].c), rcD(900));
+    if (ev.lead != null) rcT(() => {
+      rcBan('👑 Nouveau leader', esc(RCT[ev.lead].name), rcD(1700) + 300); screenFlash('rgba(255,207,74,.25)', 400);
+      rcLog(r, `👑 <b>${esc(RCT[ev.lead].name)}</b> prend la tête de la course !`, '#ffcf4a');
+    }, rcD(1000 + Object.keys(by).length * 120));
+  }
+
+  function rcSetPlaying(on) {
+    RC.playing = on; clearTimeout(RC.loop);
+    const b = $('rcPlay'); b.textContent = on ? '⏸ Pause' : '▶ Lecture'; b.classList.toggle('on', on);
+    if (on) RC.loop = setTimeout(rcStep, 150);
+  }
+  function rcStep() {
+    if (!RC.open || !RC.playing) return;
+    if (RC.r >= RC_N) { rcSetPlaying(false); return; }
+    rcGo(RC.r + 1, true);
+    if (RC.r >= RC_N) { RC.playing = false; $('rcPlay').textContent = '▶ Lecture'; $('rcPlay').classList.remove('on'); rcT(rcWin, rcD(2900)); return; }
+    RC.loop = setTimeout(rcStep, rcD(2500));
+  }
+
+  function rcWin() {
+    if (!RC.open) return;
+    const w = RC.winner;
+    if (RC.finished) {
+      screenFlash('#fff', 420); banner('🏆 ' + esc(RCT[w].name), 'remporte la course', 2600, '30%');
+      confetti(170); cannon('left', 80); cannon('right', 80);
+      for (let i = 0; i < 5; i++) rcT(() => firework(rr(.2, .8) * innerWidth, rr(.12, .5) * innerHeight), i * 280);
+      rcLog(RC_N, `🏆 <b>${esc(RCT[w].name)}</b> franchit la ligne d'arrivée !`, RCT[w].c);
+      rcT(rcEndCard, 3300);
+    } else {
+      rcLog(RC_N, `🏁 Fin du récap : <b>${esc(RCT[w].name)}</b> mène la partie`, RCT[w].c);
+      rcT(rcEndCard, 1200);
+    }
+  }
+
+  function rcEndCard() {
+    if (!RC.open) return;
+    const order = RC_RK[RC_N].map((k, i) => ({ i, k })).sort((a, b) => a.k - b.k), n = k => RCT[order[k].i];
+    const heights = ['100%', '66%', '48%'], medals = ['#ffd24a', '#cfd6e6', '#d9894a'], delays = [.5, .2, 0];
+    const slots = (order.length >= 3 ? [1, 0, 2] : [1, 0]);
+    const pod = slots.map(k => `<div><div class="who"><span>${['🥇', '🥈', '🥉'][k]}</span>${esc(n(k).name)}</div><div class="blk" style="height:${heights[k]};background:linear-gradient(180deg, ${medals[k]}, color-mix(in srgb, ${n(k).c} 55%, #1a1200));animation-delay:${delays[k]}s">${k + 1}</div></div>`).join('');
+    const S = RC_STATS, led = S.led.indexOf(Math.max(...S.led)), second = order[1].i, first = order[0].i, rem = RC_HIST[RC_N];
+    let d = .6; const stat = (e, v, l, s) => `<div class="rc-stat" style="animation-delay:${(d += .15).toFixed(2)}s"><div class="v">${e} ${v}</div><div class="l">${l}</div><div class="s">${s}</div></div>`;
+    const cards = [
+      stat('🔁', S.over, S.over > 1 ? 'dépassements' : 'dépassement', 'pendant toute la course'),
+      stat('👑', S.lead, S.lead > 1 ? 'changements de leader' : 'changement de leader', 'la tête a changé de main'),
+      S.jump.v ? stat('🚀', '− ' + fmt(S.jump.v), 'plus gros score d\'un tour', esc(RCT[S.jump.i].name) + ' · tour ' + S.jump.r) : '',
+      S.climb.v ? stat('📈', '+' + S.climb.v, S.climb.v > 1 ? 'places gagnées d\'un coup' : 'place gagnée d\'un coup', esc(RCT[S.climb.i].name) + ' · du ' + ord(S.climb.from) + ' au ' + ord(S.climb.to) + ' · tour ' + S.climb.r) : '',
+      stat('⏱️', S.led[led], S.led[led] > 1 ? 'tours en tête' : 'tour en tête', 'roi de la piste : ' + esc(RCT[led].name)),
+      stat('📸', fmt(rem[second] - rem[first]), 'points d\'écart au 2ᵉ', esc(RCT[first].name) + ' devant ' + esc(RCT[second].name))
+    ].join('');
+    $('rcCard').innerHTML = `<h2>${RC.finished ? '🏁 Course terminée' : '🏁 Classement actuel'}</h2><p>${RC.finished ? esc(n(0).name) + ' l\'emporte en ' + RC_N + ' tours' : esc(n(0).name) + ' mène après ' + RC_N + ' tours'}</p>
+      <div class="rc-pod">${pod}</div>
+      <div class="rc-stats">${cards}</div>
+      <div class="btns"><button type="button" id="rcAgain">↺ Rejouer la course</button><button type="button" class="alt" id="rcDone">Fermer</button></div>`;
+    $('rcAgain').addEventListener('click', rcStart); $('rcDone').addEventListener('click', () => rcClose());
+    $('rcEnd').hidden = false;
+  }
+
+  function rcStart() {
+    rcClearAll(); $('rcEnd').hidden = true; $('rcLog').innerHTML = ''; $('rcCalls').innerHTML = '';
+    document.querySelectorAll('.rc-streak,.rc-delta').forEach(e => e.remove());
+    rcGo(0, false);
+    const box = $('rcStart'), num = $('rcStartN'); box.classList.add('show');
+    ['3', '2', '1', 'GO !'].forEach((t, k) => rcT(() => {
+      num.textContent = t;
+      num.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .35 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 760, easing: 'ease-out' });
+    }, k * 780));
+    rcT(() => { box.classList.remove('show'); rcSetPlaying(true); }, 4 * 780);
+  }
+  function rcClearAll() { RC.timers.forEach(clearTimeout); RC.timers = []; clearTimeout(RC.loop); RC.playing = false; }
+  function rcOpen() {
+    if (RC.open) { rcStart(); return; }
+    const err = rcPrepare(); if (err) { toast(err); return; }
+    cancelDemo(); closeGallery(); closeSpot(); hideOverlay(true);
+    rcBuild();
+    RC.open = true; $('race').hidden = false; document.documentElement.classList.add('rc-lock');
+    rcStart();
+  }
+  function rcClose(silent) {
+    if (!RC.open) return;
+    rcClearAll(); RC.open = false; $('race').hidden = true; $('rcEnd').hidden = true; $('rcStart').classList.remove('show');
+    document.documentElement.classList.remove('rc-lock');
+    document.querySelectorAll('.dm').forEach(e => e.remove());
+    const pend = DM.pending; DM.pending = null;
+    if (pend && silent !== true) applyState(pend); // scores arrivés pendant le récap
+  }
+  $('rcBtn').addEventListener('click', rcOpen);
+  $('rcClose').addEventListener('click', () => rcClose());
+  $('rcRestart').addEventListener('click', rcStart);
+  $('rcPlay').addEventListener('click', () => {
+    if (RC.playing) { rcSetPlaying(false); return; }
+    if (RC.r >= RC_N) { rcStart(); return; }
+    rcSetPlaying(true);
+  });
+  document.querySelectorAll('.rcSp').forEach(b => b.addEventListener('click', () => {
+    RC.speed = +b.dataset.s; document.querySelectorAll('.rcSp').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  document.querySelector('.rcSp[data-s="1"]').classList.add('on');
+  $('rcScrub').addEventListener('input', e => {
+    rcClearAll(); $('rcStart').classList.remove('show'); $('rcEnd').hidden = true; rcSetPlaying(false);
+    document.querySelectorAll('.rc-streak,.rc-delta').forEach(x => x.remove());
+    rcGo(+e.target.value, false);
+  });
+  addEventListener('keydown', e => {
+    if (e.target && /input|textarea|select/i.test(e.target.tagName) && e.target.type !== 'range') return;
+    if (!RC.open) { if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !$('gate').classList.contains('show')) rcOpen(); return; }
+    if (e.key === 'Escape') rcClose();
+    else if (e.key === ' ') { e.preventDefault(); $('rcPlay').click(); }
+  });
+
   })();
 
   (async function init() {
